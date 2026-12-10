@@ -35,4 +35,10 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "8AM Bazaar Bot"
           git add data/updates.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "8AM Bazaar: Daily 8:00 AM IST fresh updates" && git push)
+          if git diff --quiet && git diff --staged --quiet; then
+            echo "No changes in data/updates.json"
+            exit 0
+          fi
+          git commit -m "8AM Bazaar: Daily 8:00 AM IST fresh updates"
+          git pull --rebase --autostash origin main || (git rebase --abort && git pull --no-rebase --no-edit origin main)
+          git push origin main
