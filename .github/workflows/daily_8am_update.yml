@@ -2,9 +2,8 @@ name: 8AM Bazaar Daily Stock Update
 
 on:
   schedule:
-    # 02:30 UTC = 08:00 AM IST (हर दिन सुबह 8:00 बजे)
     - cron: '30 2 * * *'
-  workflow_dispatch: # GitHub Actions से मैनुअल चलाने के लिए
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,15 +22,15 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          pip install -r 8am-bazaar/requirements.txt
 
       - name: Fetch Last 24h BSE & NSE Updates (8 AM Window)
         run: |
-          python scripts/fetch_updates.py
+          python 8am-bazaar/scripts/fetch_updates.py
 
       - name: Replace data/updates.json with Fresh Batch
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "8AM Bazaar Bot"
-          git add data/updates.json
+          git add 8am-bazaar/data/updates.json
           git diff --quiet && git diff --staged --quiet || (git commit -m "8AM Bazaar: Daily 8:00 AM IST fresh updates" && git push)
