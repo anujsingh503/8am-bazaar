@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8AM Bazaar — Daily 8:00 AM Stock Orders, Latest News & Chatbot</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f3d68;
+      --primary-dark: #092947;
+      --accent: #0d9488;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --order-bg: #dcfce7;
+      --order-text: #166534;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-box h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-box p { font-size: 0.78rem; color: #cbd5e1; }
+    .badge-time {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* Main Responsive Grid */
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 20px;
+      align-items: start;
+      flex: 1;
+    }
+
+    /* Search & Filter Bar */
+    .controls {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .search-row { display: flex; gap: 8px; }
+    .controls input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .controls input:focus { border-color: var(--primary); }
+    .filter-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .window-note { font-size: 0.78rem; color: var(--muted); }
+
+    /* News Cards */
+    .news-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .company-name { font-weight: 700; color: var(--primary); font-size: 1rem; }
+    .exchange-pill {
+      font-size: 0.72rem;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      font-weight: 600;
+    }
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+      white-space: nowrap;
+    }
+    .tag.order { background: var(--order-bg); color: var(--order-text); }
+    .card-title { font-weight: 600; font-size: 0.94rem; margin-bottom: 6px; color: #0f172a; }
+    .card-summary { font-size: 0.87rem; color: var(--muted); margin-bottom: 10px; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; color: var(--muted); border-top: 1px solid #f1f5f9; padding-top: 8px; }
+    .card-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .card-footer a:hover { text-decoration: underline; }
+
+    /* Chatbot Panel */
+    .chat-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      height: 76vh;
+      position: sticky;
+      top: 82px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+    .chat-header {
+      background: var(--accent);
+      color: #fff;
+      padding: 13px 16px;
+    }
+    .chat-header h2 { font-size: 1rem; font-weight: 700; }
+    .chat-header span { font-size: 0.75rem; opacity: 0.9; display: block; }
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.89rem;
+      white-space: pre-line;
+      word-wrap: break-word;
+    }
+    .msg.bot { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+    .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .chat-input-area {
+      display: flex;
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      gap: 8px;
+    }
+    .chat-input-area input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .chat-input-area input:focus { border-color: var(--accent); }
+    .chat-input-area button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    footer {
+      background: #0f172a;
+      color: #cbd5e1;
+      margin-top: 40px;
+      padding: 28px 20px 80px 20px;
+      font-size: 0.85rem;
+    }
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .footer-brand h3 { color: #fff; font-size: 1.1rem; margin-bottom: 8px; }
+    .footer-disclaimer { color: #94a3b8; font-size: 0.8rem; line-height: 1.55; }
+    .footer-contact h4 { color: #fff; font-size: 0.95rem; margin-bottom: 8px; }
+    .footer-contact p { margin-bottom: 5px; }
+    .footer-contact a { color: #38bdf8; text-decoration: none; }
+    .footer-contact a:hover { text-decoration: underline; }
+    .footer-bottom {
+      max-width: 1280px;
+      margin: 18px auto 0 auto;
+      padding-top: 14px;
+      border-top: 1px solid #1e293b;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    /* Mobile Bottom Navigation */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .mobile-nav button {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      background: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mobile-nav button.active { color: var(--primary); border-top: 3px solid var(--primary); background: #f8fafc; }
+
+    /* Responsive Breakpoint for Mobile & Tablet */
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .mobile-nav { display: flex; }
+      .chat-panel { position: static; height: 74vh; }
+      .hidden-mobile { display: none !important; }
+      .footer-inner { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand-box">
+      <h1>📈 8AM Bazaar</h1>
+      <p>NSE & BSE Daily 8:00 AM Orders, Filings & Latest Market News</p>
+    </div>
+    <span class="badge-time" id="lastUpdated">सुबह 8:00 AM अपडेट लोड हो रहा है...</span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- बायाँ सेक्शन: ताज़ा ऑर्डर्स और मार्केट न्यूज़ -->
+  <main id="newsSection">
+    <div class="controls">
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="कंपनी का नाम या कीवर्ड खोजें (जैसे Tata, Rail, Order, Bank)..." />
+      </div>
+      <div class="filter-btns">
+        <button class="filter-btn active" data-filter="ALL">सभी अपडेट्स</button>
+        <button class="filter-btn" data-filter="New Order">नए ऑर्डर्स</button>
+        <button class="filter-btn" data-filter="Results">नतीजे / कॉर्पोरेट एक्शन</button>
+      </div>
+      <div class="window-note" id="coverageWindow">कवरेज विंडो: पिछले दिन 8:00 AM से आज सुबह 7:59 AM तक</div>
+    </div>
+    <div class="news-list" id="newsList">
+      <div class="card">डेटा लोड हो रहा है...</div>
+    </div>
+  </main>
+
+  <!-- दायाँ सेक्शन: कंपनी Q&A चैटबॉट (केवल आज के डेटा पर आधारित) -->
+  <aside class="chat-panel hidden-mobile" id="chatSection">
+    <div class="chat-header">
+      <h2>🤖 8AM Bazaar Chatbot</h2>
+      <span>केवल आज सुबह 8:00 AM के ताज़ा डेटा पर आधारित</span>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">नमस्ते! किसी भी लिस्टेड कंपनी का नाम लिखें या पूछें "आज के नए ऑर्डर्स दिखाओ" — मैं केवल आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स से जानकारी दूँगा।</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chatInput" placeholder="कंपनी का नाम लिखें..." />
+      <button id="sendBtn">पूछें</button>
+    </div>
+  </aside>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h3>📈 8AM Bazaar</h3>
+      <p class="footer-disclaimer">
+        <strong>अस्वीकरण (Disclaimer):</strong> इस वेबसाइट पर दिखाए गए सभी अपडेट्स और चैटबॉट के जवाब केवल BSE और NSE की सार्वजनिक एक्सचेंज फ़ाइलिंग्स व सूचना के उद्देश्य से हैं। हर रोज़ सुबह 8:00 AM IST पर पुराना डेटा हटकर केवल पिछले 24 घंटों का ताज़ा अपडेट दिखाया जाता है। हम SEBI रजिस्टर्ड सलाहकार नहीं हैं—किसी भी निवेश से पहले अपने वित्तीय सलाहकार से परामर्श लें।
+      </p>
+    </div>
+    <div class="footer-contact">
+      <h4>संपर्क सूत्र (Contact Us)</h4>
+      <p><strong>नाम:</strong> Anuj Kumar Singh</p>
+      <p><strong>ईमेल:</strong> <a href="mailto:anujs503@gmail.com">anujs503@gmail.com</a></p>
+      <p><strong>मोबाइल:</strong> <a href="tel:+919650304292">+91 9650304292</a></p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © 2026 8AM Bazaar — Managed by Anuj Kumar Singh. All Rights Reserved.
+  </div>
+</footer>
+
+<!-- मोबाइल पर न्यूज़ और चैटबॉट स्विच करने के लिए बॉटम टैब -->
+<nav class="mobile-nav">
+  <button id="tabNews" class="active">📰 ताज़ा ऑर्डर्स व न्यूज़</button>
+  <button id="tabChat">💬 कंपनी चैटबॉट</button>
+</nav>
+
+<script>
+  let allUpdates = [];
+  let activeFilter = "ALL";
+
+  async function loadUpdates() {
+    try {
+      const res = await fetch("./data/updates.json?t=" + Date.now());
+      const data = await res.json();
+      allUpdates = data.updates || [];
+      document.getElementById("lastUpdated").textContent = "अपडेट: " + (data.last_updated_ist || "आज 8:00 AM IST");
+      if (data.coverage_window) {
+        document.getElementById("coverageWindow").textContent = "कवरेज विंडो: " + data.coverage_window;
+      }
+      renderNews();
+    } catch (e) {
+      document.getElementById("newsList").innerHTML = `
+        <div class="card">
+          <strong>डेटा लोड नहीं हो सका।</strong><br/>
+          कृपया सुनिश्चित करें कि <code>data/updates.json</code> फ़ाइल मौजूद है और GitHub Actions वर्कफ़्लो चल चुका है।
+        </div>`;
+    }
+  }
+
+  function renderNews() {
+    const query = document.getElementById("searchInput").value.toLowerCase().trim();
+    const listEl = document.getElementById("newsList");
+
+    const filtered = allUpdates.filter(item => {
+      const matchesQuery = !query ||
+        item.company.toLowerCase().includes(query) ||
+        item.title.toLowerCase().includes(query) ||
+        item.summary.toLowerCase().includes(query);
+
+      const matchesTag = activeFilter === "ALL" ||
+        (activeFilter === "New Order" && item.tag === "New Order") ||
+        (activeFilter === "Results" && (item.tag === "Results" || item.tag === "Corporate Action"));
+
+      return matchesQuery && matchesTag;
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="card">आज के बैच में इस खोज के लिए कोई अपडेट उपलब्ध नहीं है।</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(item => `
+      <article class="card">
+        <div class="card-top">
+          <div>
+            <span class="company-name">${escapeHtml(item.company)}</span>
+            <span class="exchange-pill">${escapeHtml(item.exchange || 'BSE/NSE')}</span>
+          </div>
+          <span class="tag ${item.tag === 'New Order' ? 'order' : ''}">${escapeHtml(item.tag)}</span>
+        </div>
+        <div class="card-title">${escapeHtml(item.title)}</div>
+        <div class="card-summary">${escapeHtml(item.summary)}</div>
+        <div class="card-footer">
+          <span>🕒 ${escapeHtml(item.published_at)}</span>
+          <a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener">आधिकारिक स्रोत देखें ↗</a>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से जवाब)
+  function handleChat() {
+    const input = document.getElementById("chatInput");
+    const q = input.value.trim();
+    if (!q) return;
+
+    addMsg(q, "user");
+    input.value = "";
+
+    const lowerQ = q.toLowerCase();
+    let matches = [];
+
+    if (lowerQ.includes("order") || lowerQ.includes("ऑर्डर")) {
+      matches = allUpdates.filter(u => u.tag === "New Order").slice(0, 6);
+    } else {
+      const words = lowerQ.split(/\s+/).filter(w => w.length > 2);
+      matches = allUpdates.filter(u =>
+        words.some(w => u.company.toLowerCase().includes(w) || u.title.toLowerCase().includes(w))
+      ).slice(0, 6);
+    }
+
+    if (matches.length > 0) {
+      const reply = matches.map((m, i) =>
+        `${i + 1}. ${m.company} [${m.exchange}] (${m.tag}):\n${m.title}\n🕒 ${m.published_at}`
+      ).join("\n\n");
+      addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स में यह जानकारी मिली है:\n\n" + reply, "bot");
+    } else {
+      addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स में इस कंपनी से जुड़ी कोई नई फ़ाइलिंग या ऑर्डर दर्ज नहीं है। (कल का पुराना डेटा सिस्टम से हटा दिया गया है।)", "bot");
+    }
+  }
+
+  function addMsg(text, sender) {
+    const box = document.getElementById("chatMessages");
+    const div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  document.getElementById("searchInput").addEventListener("input", renderNews);
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderNews();
+    });
+  });
+
+  document.getElementById("sendBtn").addEventListener("click", handleChat);
+  document.getElementById("chatInput").addEventListener("keypress", e => {
+    if (e.key === "Enter") handleChat();
+  });
+
+  // मोबाइल टैब स्विचर
+  const tabNews = document.getElementById("tabNews");
+  const tabChat = document.getElementById("tabChat");
+  const newsSec = document.getElementById("newsSection");
+  const chatSec = document.getElementById("chatSection");
+
+  tabNews.addEventListener("click", () => {
+    tabNews.classList.add("active");
+    tabChat.classList.remove("active");
+    newsSec.classList.remove("hidden-mobile");
+    chatSec.classList.add("hidden-mobile");
+  });
+
+  tabChat.addEventListener("click", () => {
+    tabChat.classList.add("active");
+    tabNews.classList.remove("active");
+    chatSec.classList.remove("hidden-mobile");
+    newsSec.classList.add("hidden-mobile");
+  });
+
+  loadUpdates();
+</script>
+</body>
+</html>
