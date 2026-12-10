@@ -34,14 +34,15 @@ BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# गैर-ऑर्डर / सामान्य कॉर्पोरेट शब्द — इन पर 'New Order' नहीं लगेगा
-EXCLUDE_ORDER_TERMS = [
+# गैर-ऑर्डर / सामान्य कॉर्पोरेट या म्यूचुअल फंड शब्द — इन पर 'New Order' नहीं लगेगा
+NON_ORDER_TERMS = [
     "memorandum of understanding",
     " mou",
     "mou ",
     "spurt in volume",
     "open offer",
     "development agreement",
+    "loan agreement",
     "board meeting",
     "record date",
     "clarification",
@@ -49,6 +50,16 @@ EXCLUDE_ORDER_TERMS = [
     "postal ballot",
     "shareholding pattern",
     "credit rating",
+    "mutual fund",
+    "floater fund",
+    "index fund",
+    "hybrid fund",
+    "arbitrage fund",
+    "elss",
+    "idcw",
+    "nav",
+    "expense ratio",
+    "current expense ratio",
 ]
 
 # केवल वास्तविक ऑर्डर / कॉन्ट्रैक्ट वाले शब्द
@@ -115,7 +126,7 @@ def translate_en_to_hi(text: str) -> str:
 def classify_tag(title: str, desc: str) -> str:
     text = f" {clean_text(title).lower()} {clean_text(desc).lower()} "
 
-    if any(ex in text for ex in EXCLUDE_ORDER_TERMS):
+    if any(ex in text for ex in NON_ORDER_TERMS):
         if "dividend" in text or "bonus" in text or "split" in text:
             return "Corporate Action"
         if "result" in text or "financial" in text:
@@ -130,6 +141,42 @@ def classify_tag(title: str, desc: str) -> str:
     if "result" in text or "financial" in text:
         return "Results"
     return "Latest News"
+
+
+def extract_company_and_symbol(raw_title: str, exchange: str):
+    """कंपनी का नाम और Buy/Sell के लिए ट्रेडिंग नाम/सिंबल अलग निकालता है।"""
+    head = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title[:65].strip()
+
+    # यदि ब्रैकेट में कोड/सिंबल हो जैसे "Company Ltd (532467)" या "Company Ltd (INFY)"
+    code_match = re.search(r"\(([^()]+)\)\s*$", head)
+    scrip_code = code_match.group(1).strip() if code_match else ""
+    company_clean = re.sub(r"\s*\([^()]+\)\s*$", "", head).strip() or head
+
+    # NSE फ़ीड में कई बार "SYMBOL - Company Name" या "Company Name - SYMBOL" जैसा पैटर्न होता है
+    parts = [p.strip() for p in raw_title.split("-") if p.strip()]
+    symbol_candidate = ""
+    if len(parts) >= 2:
+        for p in parts[:2]:
+            token = re.sub(r"[^A-Za-z0-9&-]", "", p)
+            if token.isupper() and 2 <= len(token) <= 15:
+                symbol_candidate = token
+                break
+
+    if not symbol_candidate and scrip_code:
+        symbol_candidate = scrip_code
+
+    if not symbol_candidate:
+        words = re.findall(r"[A-Za-z]+", company_clean)
+        stop = {"limited", "ltd", "pvt", "private", "co", "company", "corp", "corporation", "india", "of", "the", "and"}
+        meaningful = [w.upper() for w in words if w.lower() not in stop]
+        symbol_candidate = "".join(w[:4] for w in meaningful[:2])[:12] or company_clean[:12].upper()
+
+    if scrip_code and symbol_candidate != scrip_code:
+        trading_label = f"{exchange}: {symbol_candidate} ({scrip_code})"
+    else:
+        trading_label = f"{exchange}: {symbol_candidate}"
+
+    return company_clean, trading_label
 
 
 def extract_highlights_en(text: str) -> str:
@@ -200,13 +247,14 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         if not raw_title or not is_within_24h_window(pub_date):
             continue
 
-        # कंपनी का नाम और NSE/BSE अंग्रेज़ी में ही रखें
-        company_en = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title[:45].strip()
+        # कंपनी का नाम, ट्रेडिंग नाम/सिंबल और NSE/BSE अंग्रेज़ी में ही रखें
+        company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
         tag = classify_tag(raw_title, raw_desc)
 
         parsed.append({
             "exchange": exchange,
             "company": company_en,
+            "trading_symbol": trading_symbol,
             "_raw_title": raw_title,
             "_raw_desc": raw_desc,
             "title": raw_title,

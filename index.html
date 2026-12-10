@@ -114,7 +114,7 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
     .company-name { font-weight: 700; color: var(--primary); font-size: 1rem; }
     .exchange-pill {
       font-size: 0.72rem;
@@ -124,6 +124,17 @@
       border-radius: 4px;
       margin-left: 6px;
       font-weight: 600;
+    }
+    .trading-sub {
+      font-size: 0.78rem;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      margin-bottom: 8px;
     }
     .tag {
       font-size: 0.75rem;
@@ -296,7 +307,7 @@
   <main id="newsSection">
     <div class="controls">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="कंपनी का नाम या कीवर्ड खोजें (जैसे Tata, Rail, ऑर्डर, Bank)..." />
+        <input type="text" id="searchInput" placeholder="कंपनी का नाम, Buy/Sell नाम या कीवर्ड खोजें (जैसे Tata, Rail, ऑर्डर, Bank)..." />
       </div>
       <div class="filter-btns">
         <button class="filter-btn active" data-filter="ALL">सभी अपडेट्स</button>
@@ -364,6 +375,10 @@
     return "ताज़ा अपडेट";
   }
 
+  function getTradingStockLabel(item) {
+    return item.trading_symbol || ((item.exchange || "BSE/NSE") + ": " + (item.company || ""));
+  }
+
   async function loadUpdates() {
     try {
       const res = await fetch("./data/updates.json?t=" + Date.now());
@@ -388,8 +403,10 @@
     const listEl = document.getElementById("newsList");
 
     const filtered = allUpdates.filter(item => {
+      const tradingLabel = getTradingStockLabel(item);
       const matchesQuery = !query ||
         (item.company || "").toLowerCase().includes(query) ||
+        tradingLabel.toLowerCase().includes(query) ||
         (item.title || "").toLowerCase().includes(query) ||
         (item.summary || "").toLowerCase().includes(query);
 
@@ -414,6 +431,7 @@
           </div>
           <span class="tag ${item.tag === 'New Order' ? 'order' : ''}">${escapeHtml(getHindiTagLabel(item.tag))}</span>
         </div>
+        <div class="trading-sub">Buy/Sell Stock: ${escapeHtml(getTradingStockLabel(item))}</div>
         <div class="card-title">${escapeHtml(item.title)}</div>
         <div class="card-summary">${escapeHtml(item.summary)}</div>
         <div class="card-footer">
@@ -451,4 +469,123 @@
     } else {
       // 2. सामान्य/कॉमन शब्द हटाकर असली कंपनी/कीवर्ड निकालें
       const stopWords = new Set([
-        "limited
+        "limited", "ltd", "pvt", "private", "co", "company", "inc",
+        "india", "the", "and", "for", "with", "from", "about", "of",
+        "ke", "bare", "me", "mein", "batao", "bataye", "bataiye",
+        "kya", "hai", "hain", "ka", "ki", "show", "latest", "news",
+        "update", "updates", "aaj", "today", "eske", "iske", "details", "detail"
+      ]);
+
+      const rawWords = lowerQ
+        .replace(/[^a-z0-9\u0900-\u097f\s]/gi, " ")
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !stopWords.has(w));
+
+      const cleanPhrase = lowerQ
+        .replace(/\b(limited|ltd|pvt|private|ke bare me|ke baare mein|eske bare me|iske bare me|batao|bataye|bataiye)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const scored = allUpdates
+        .map(u => {
+          const comp = String(u.company || "").toLowerCase();
+          const sym = String(getTradingStockLabel(u) || "").toLowerCase();
+          const title = String(u.title || "").toLowerCase();
+          const summary = String(u.summary || "").toLowerCase();
+
+          let score = 0;
+
+          if (cleanPhrase.length >= 3 && (comp.includes(cleanPhrase) || sym.includes(cleanPhrase))) {
+            score += 100;
+          }
+
+          for (const w of rawWords) {
+            if (comp.includes(w)) score += 25;
+            if (sym.includes(w)) score += 20;
+            if (title.includes(w)) score += 8;
+            if (summary.includes(w)) score += 4;
+          }
+
+          return { item: u, score };
+        })
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      matches = scored.map(entry => entry.item).slice(0, 6);
+    }
+
+    if (matches.length > 0) {
+      const reply = matches.map((m, i) => {
+        const hindiTag = getHindiTagLabel(m.tag);
+        const tradingLabel = getTradingStockLabel(m);
+        const cleanSummary = String(m.summary || "").trim();
+        const detailText = cleanSummary.length > 450
+          ? cleanSummary.slice(0, 450) + "..."
+          : cleanSummary;
+
+        return (
+          `${i + 1}. ${m.company} [${m.exchange || "BSE/NSE"}] (${hindiTag})\n` +
+          `Buy/Sell Stock: ${tradingLabel}\n` +
+          `मुख्य खबर: ${m.title}\n` +
+          (detailText ? `${detailText}\n` : "") +
+          `🕒 समय: ${m.published_at}`
+        );
+      }).join("\n\n--------------------------------\n\n");
+
+      addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स की विस्तृत जानकारी:\n\n" + reply, "bot");
+    } else {
+      addMsg(
+        `"${q}" से जुड़ी कोई नई फ़ाइलिंग या ऑर्डर आज सुबह 8:00 AM के ताज़ा डेटा में नहीं मिला। (पुराना डेटा हटा दिया गया है और केवल आज के बैच में खोज की जाती है।)`,
+        "bot"
+      );
+    }
+  }
+
+  function addMsg(text, sender) {
+    const box = document.getElementById("chatMessages");
+    const div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  document.getElementById("searchInput").addEventListener("input", renderNews);
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderNews();
+    });
+  });
+
+  document.getElementById("sendBtn").addEventListener("click", handleChat);
+  document.getElementById("chatInput").addEventListener("keypress", e => {
+    if (e.key === "Enter") handleChat();
+  });
+
+  // मोबाइल टैब स्विचर
+  const tabNews = document.getElementById("tabNews");
+  const tabChat = document.getElementById("tabChat");
+  const newsSec = document.getElementById("newsSection");
+  const chatSec = document.getElementById("chatSection");
+
+  tabNews.addEventListener("click", () => {
+    tabNews.classList.add("active");
+    tabChat.classList.remove("active");
+    newsSec.classList.remove("hidden-mobile");
+    chatSec.classList.add("hidden-mobile");
+  });
+
+  tabChat.addEventListener("click", () => {
+    tabChat.classList.add("active");
+    tabNews.classList.remove("active");
+    chatSec.classList.remove("hidden-mobile");
+    newsSec.classList.add("hidden-mobile");
+  });
+
+  loadUpdates();
+</script>
+</body>
+</html>
