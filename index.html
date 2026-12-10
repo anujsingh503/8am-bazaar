@@ -133,7 +133,7 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 6px;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 8px;
     }
     .tag {
@@ -307,7 +307,7 @@
   <main id="newsSection">
     <div class="controls">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="कंपनी का नाम, Buy/Sell नाम या कीवर्ड खोजें (जैसे ONGC, SWIGGY, NBCC, NHPC, NFL, HCC)..." />
+        <input type="text" id="searchInput" placeholder="कंपनी का नाम, सिंबल या कीवर्ड खोजें (जैसे ONGC, SWIGGY, NBCC, NHPC, NFL, HCC)..." />
       </div>
       <div class="filter-btns">
         <button class="filter-btn active" data-filter="ALL">सभी अपडेट्स</button>
@@ -398,13 +398,11 @@
       }
     }
 
-    // यदि पहले से "NSE: ONGC" या "BSE: HCC" जैसा साफ़ अल्फाबेटिकल सिंबल हो (अंक न हों)
     const cleanMatch = base.match(/^(?:(?:BSE|NSE)\s*:\s*)?([A-Za-z][A-Za-z0-9&-]{1,14})$/);
     if (cleanMatch && !/^\d+$/.test(cleanMatch[1])) {
       return `${ex}: ${cleanMatch[1].toUpperCase()}`;
     }
 
-    // कंपनी नाम से बिना अंकों के साफ़ टिकर/नाम बनाएं
     const words = String(company || "").match(/[A-Za-z]+/g) || [];
     const stop = new Set([
       "limited", "ltd", "pvt", "private", "co", "company", "corp",
@@ -479,7 +477,7 @@
           </div>
           <span class="tag ${item.tag === 'New Order' ? 'order' : ''}">${escapeHtml(getHindiTagLabel(item.tag))}</span>
         </div>
-        <div class="trading-sub">Buy/Sell Stock: ${escapeHtml(getTradingStockLabel(item))}</div>
+        <div class="trading-sub">${escapeHtml(getTradingStockLabel(item))}</div>
         <div class="card-title">${escapeHtml(item.title)}</div>
         <div class="card-summary">${escapeHtml(item.summary)}</div>
         <div class="card-footer">
@@ -570,8 +568,8 @@
           : cleanSummary;
 
         return (
-          `${i + 1}. ${m.company} [${m.exchange || "BSE/NSE"}] (${hindiTag})\n` +
-          `Buy/Sell Stock: ${tradingLabel}\n` +
+          `${i + 1}. ${m.company} (${hindiTag})\n` +
+          `${tradingLabel}\n` +
           `मुख्य खबर: ${m.title}\n` +
           (detailText ? `${detailText}\n` : "") +
           `🕒 समय: ${m.published_at}`
