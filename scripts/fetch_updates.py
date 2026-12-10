@@ -81,6 +81,40 @@ STRICT_ORDER_TERMS = [
     "new order",
 ]
 
+# वास्तविक ट्रेडिंग टिकर / सिंबल मैप (संख्यात्मक कोड के बजाय साफ़ सिंबल के लिए)
+KNOWN_TICKERS = {
+    "ongc": "ONGC",
+    "oil and natural gas": "ONGC",
+    "swiggy": "SWIGGY",
+    "nbcc": "NBCC",
+    "nhpc": "NHPC",
+    "nfl": "NFL",
+    "national fertilizers": "NFL",
+    "hcc": "HCC",
+    "hindustan construction": "HCC",
+    "muthoot fincorp": "MUTHOOTFIN",
+    "share india": "SHAREINDIA",
+    "reliance industries": "RELIANCE",
+    "tata consultancy": "TCS",
+    "infosys": "INFY",
+    "hdfc bank": "HDFCBANK",
+    "icici bank": "ICICIBANK",
+    "state bank of india": "SBIN",
+    "bharti airtel": "BHARTIARTL",
+    "irctc": "IRCTC",
+    "rvnl": "RVNL",
+    "rail vikas nigam": "RVNL",
+    "hal": "HAL",
+    "hindustan aeronautics": "HAL",
+    "bel": "BEL",
+    "bharat electronics": "BEL",
+    "bhel": "BHEL",
+    "gail": "GAIL",
+    "ntpc": "NTPC",
+    "power grid": "POWERGRID",
+    "coal india": "COALINDIA",
+}
+
 _translation_cache = {}
 _http_session = requests.Session()
 _http_session.headers.update({"User-Agent": BASE_HEADERS["User-Agent"]})
@@ -106,7 +140,7 @@ def translate_en_to_hi(text: str) -> str:
     try:
         url = (
             "https://translate.googleapis.com/translate_a/single"
-            f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(cleaned[:2200])}"
+            f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(cleaned[:2400])}"
         )
         resp = _http_session.get(url, timeout=5)
         resp.raise_for_status()
@@ -144,39 +178,37 @@ def classify_tag(title: str, desc: str) -> str:
 
 
 def extract_company_and_symbol(raw_title: str, exchange: str):
-    """कंपनी का नाम और Buy/Sell के लिए ट्रेडिंग नाम/सिंबल अलग निकालता है।"""
+    """कंपनी का नाम और बिना numeric code के Buy/Sell ट्रेडिंग सिंबल निकालता है।"""
     head = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title[:65].strip()
+    company_clean = re.sub(r"\s*\([^()]+\)\s*", " ", head).strip()
+    company_clean = re.sub(r"\s+", " ", company_clean).strip() or head
 
-    # यदि ब्रैकेट में कोड/सिंबल हो जैसे "Company Ltd (532467)" या "Company Ltd (INFY)"
-    code_match = re.search(r"\(([^()]+)\)\s*$", head)
-    scrip_code = code_match.group(1).strip() if code_match else ""
-    company_clean = re.sub(r"\s*\([^()]+\)\s*$", "", head).strip() or head
+    lower_comp = company_clean.lower()
+    for key_phrase, ticker in KNOWN_TICKERS.items():
+        if re.search(rf"\b{re.escape(key_phrase)}\b", lower_comp):
+            return company_clean, f"{exchange}: {ticker}"
 
-    # NSE फ़ीड में कई बार "SYMBOL - Company Name" या "Company Name - SYMBOL" जैसा पैटर्न होता है
+    # NSE/Title में pure alphabetic ticker (जैसे ONGC, SWIGGY, NBCC, NHPC, NFL, HCC) ढूंढें
     parts = [p.strip() for p in raw_title.split("-") if p.strip()]
-    symbol_candidate = ""
-    if len(parts) >= 2:
-        for p in parts[:2]:
-            token = re.sub(r"[^A-Za-z0-9&-]", "", p)
-            if token.isupper() and 2 <= len(token) <= 15:
-                symbol_candidate = token
-                break
+    for p in parts[:3]:
+        token = re.sub(r"[^A-Za-z&]", "", p)
+        if token.isupper() and 2 <= len(token) <= 15 and token not in {"BSE", "NSE", "LTD", "LIMITED"}:
+            return company_clean, f"{exchange}: {token}"
 
-    if not symbol_candidate and scrip_code:
-        symbol_candidate = scrip_code
-
-    if not symbol_candidate:
-        words = re.findall(r"[A-Za-z]+", company_clean)
-        stop = {"limited", "ltd", "pvt", "private", "co", "company", "corp", "corporation", "india", "of", "the", "and"}
-        meaningful = [w.upper() for w in words if w.lower() not in stop]
-        symbol_candidate = "".join(w[:4] for w in meaningful[:2])[:12] or company_clean[:12].upper()
-
-    if scrip_code and symbol_candidate != scrip_code:
-        trading_label = f"{exchange}: {symbol_candidate} ({scrip_code})"
+    # Fallback: company नाम से बिना अंक के साफ़ uppercase सिंबल बनाएं
+    words = re.findall(r"[A-Za-z]+", company_clean)
+    stop = {
+        "limited", "ltd", "pvt", "private", "co", "company", "corp",
+        "corporation", "india", "of", "the", "and", "securities", "enterprises",
+        "projects", "infratech", "industries", "services", "holdings", "group"
+    }
+    meaningful = [w.upper() for w in words if w.lower() not in stop]
+    if meaningful:
+        symbol = "".join(meaningful[:2])[:12] if len(meaningful[0]) <= 5 else meaningful[0][:12]
     else:
-        trading_label = f"{exchange}: {symbol_candidate}"
+        symbol = re.sub(r"[^A-Za-z]", "", company_clean)[:12].upper() or "STOCK"
 
-    return company_clean, trading_label
+    return company_clean, f"{exchange}: {symbol}"
 
 
 def extract_highlights_en(text: str) -> str:
@@ -185,20 +217,36 @@ def extract_highlights_en(text: str) -> str:
         text or "",
         flags=re.IGNORECASE,
     )
-    return ", ".join(dict.fromkeys(a.strip() for a in amounts[:4]))
+    return ", ".join(dict.fromkeys(a.strip() for a in amounts[:5]))
 
 
-def build_detailed_hindi_summary(title_en: str, desc_en: str, tag: str, should_translate: bool) -> str:
-    """ऑर्डर/फ़ाइलिंग की मुख्य राशि और विस्तृत जानकारी हिंदी में तैयार करता है।"""
-    full_en = clean_text(desc_en) if clean_text(desc_en) else clean_text(title_en)
-    combined_en = f"{clean_text(title_en)}. {full_en}".strip()
-    highlights_en = extract_highlights_en(combined_en)
+def build_detailed_hindi_summary(
+    title_en: str,
+    desc_en: str,
+    tag: str,
+    should_translate: bool,
+    company_en: str = "",
+    exchange: str = "",
+    published_at: str = "",
+) -> str:
+    """ऑर्डर/फ़ाइलिंग की मुख्य राशि, संदर्भ और विस्तृत जानकारी हिंदी में तैयार करता है।"""
+    clean_title = clean_text(title_en)
+    clean_desc = clean_text(desc_en)
+
+    if not clean_desc or clean_desc.lower() == clean_title.lower():
+        full_en = clean_title
+    elif clean_title.lower() in clean_desc.lower():
+        full_en = clean_desc
+    else:
+        full_en = f"{clean_title}. {clean_desc}".strip()
+
+    highlights_en = extract_highlights_en(full_en)
 
     if should_translate:
-        detail_hi = translate_en_to_hi(full_en[:650])
+        detail_hi = translate_en_to_hi(full_en[:1500])
         highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
     else:
-        detail_hi = full_en[:650]
+        detail_hi = full_en[:1500]
         highlights_hi = highlights_en
 
     type_label = {
@@ -208,10 +256,15 @@ def build_detailed_hindi_summary(title_en: str, desc_en: str, tag: str, should_t
     }.get(tag, "प्रकार: एक्सचेंज अपडेट / सूचना")
 
     lines = [type_label]
+    if company_en:
+        ex_part = f" ({exchange})" if exchange else ""
+        lines.append(f"कंपनी: {company_en}{ex_part}")
     if highlights_hi:
-        lines.append(f"मुख्य राशि / विवरण: {highlights_hi}")
+        lines.append(f"मुख्य राशि / आँकड़े: {highlights_hi}")
     if detail_hi:
-        lines.append(f"विस्तृत जानकारी: {detail_hi}")
+        lines.append(f"विस्तृत विवरण: {detail_hi}")
+    if published_at:
+        lines.append(f"समय: {published_at}")
 
     return "\n".join(lines)
 
@@ -247,7 +300,7 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         if not raw_title or not is_within_24h_window(pub_date):
             continue
 
-        # कंपनी का नाम, ट्रेडिंग नाम/सिंबल और NSE/BSE अंग्रेज़ी में ही रखें
+        # कंपनी का नाम, ट्रेडिंग सिंबल और NSE/BSE अंग्रेज़ी में ही रखें
         company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
         tag = classify_tag(raw_title, raw_desc)
 
@@ -317,7 +370,15 @@ def fetch_all_updates():
         raw_d = item.pop("_raw_desc")
 
         item["title"] = translate_en_to_hi(raw_t) if should_translate else raw_t
-        item["summary"] = build_detailed_hindi_summary(raw_t, raw_d, item["tag"], should_translate)
+        item["summary"] = build_detailed_hindi_summary(
+            raw_t,
+            raw_d,
+            item["tag"],
+            should_translate,
+            company_en=item["company"],
+            exchange=item["exchange"],
+            published_at=item["published_at"],
+        )
         item["id"] = idx
 
         if idx % 20 == 0 or idx == len(selected):

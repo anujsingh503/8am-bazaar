@@ -307,7 +307,7 @@
   <main id="newsSection">
     <div class="controls">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="कंपनी का नाम, Buy/Sell नाम या कीवर्ड खोजें (जैसे Tata, Rail, ऑर्डर, Bank)..." />
+        <input type="text" id="searchInput" placeholder="कंपनी का नाम, Buy/Sell नाम या कीवर्ड खोजें (जैसे ONGC, SWIGGY, NBCC, NHPC, NFL, HCC)..." />
       </div>
       <div class="filter-btns">
         <button class="filter-btn active" data-filter="ALL">सभी अपडेट्स</button>
@@ -368,6 +368,18 @@
   let allUpdates = [];
   let activeFilter = "ALL";
 
+  const KNOWN_TICKERS_JS = {
+    "ongc": "ONGC",
+    "oil and natural gas": "ONGC",
+    "swiggy": "SWIGGY",
+    "nbcc": "NBCC",
+    "nhpc": "NHPC",
+    "nfl": "NFL",
+    "national fertilizers": "NFL",
+    "hcc": "HCC",
+    "hindustan construction": "HCC"
+  };
+
   function getHindiTagLabel(tag) {
     if (tag === "New Order") return "नया ऑर्डर";
     if (tag === "Results") return "वित्तीय नतीजे";
@@ -375,8 +387,44 @@
     return "ताज़ा अपडेट";
   }
 
+  function formatCleanTickerOnly(rawSymbol, company, exchange) {
+    const ex = exchange || "BSE/NSE";
+    const base = String(rawSymbol || company || "").trim();
+    const lowerComp = String(company || "").toLowerCase();
+
+    for (const [key, ticker] of Object.entries(KNOWN_TICKERS_JS)) {
+      if (lowerComp.includes(key)) {
+        return `${ex}: ${ticker}`;
+      }
+    }
+
+    // यदि पहले से "NSE: ONGC" या "BSE: HCC" जैसा साफ़ अल्फाबेटिकल सिंबल हो (अंक न हों)
+    const cleanMatch = base.match(/^(?:(?:BSE|NSE)\s*:\s*)?([A-Za-z][A-Za-z0-9&-]{1,14})$/);
+    if (cleanMatch && !/^\d+$/.test(cleanMatch[1])) {
+      return `${ex}: ${cleanMatch[1].toUpperCase()}`;
+    }
+
+    // कंपनी नाम से बिना अंकों के साफ़ टिकर/नाम बनाएं
+    const words = String(company || "").match(/[A-Za-z]+/g) || [];
+    const stop = new Set([
+      "limited", "ltd", "pvt", "private", "co", "company", "corp",
+      "corporation", "india", "of", "the", "and", "securities", "enterprises",
+      "projects", "infratech", "industries", "services", "holdings", "group"
+    ]);
+    const meaningful = words.map(w => w.toUpperCase()).filter(w => !stop.has(w.toLowerCase()));
+    if (meaningful.length) {
+      const sym = meaningful[0].length <= 5
+        ? meaningful.slice(0, 2).join("").slice(0, 12)
+        : meaningful[0].slice(0, 12);
+      return `${ex}: ${sym}`;
+    }
+
+    const alphaOnly = String(company || "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 12);
+    return `${ex}: ${alphaOnly || "STOCK"}`;
+  }
+
   function getTradingStockLabel(item) {
-    return item.trading_symbol || ((item.exchange || "BSE/NSE") + ": " + (item.company || ""));
+    return formatCleanTickerOnly(item.trading_symbol, item.company, item.exchange);
   }
 
   async function loadUpdates() {
@@ -460,14 +508,12 @@
     const lowerQ = q.toLowerCase();
     let matches = [];
 
-    // 1. यदि यूज़र स्पष्ट रूप से "order" या "ऑर्डर" मांग रहा है
     const isOrderQuery =
       /\b(order|orders)\b/i.test(lowerQ) || lowerQ.includes("ऑर्डर");
 
     if (isOrderQuery) {
       matches = allUpdates.filter(u => u.tag === "New Order").slice(0, 6);
     } else {
-      // 2. सामान्य/कॉमन शब्द हटाकर असली कंपनी/कीवर्ड निकालें
       const stopWords = new Set([
         "limited", "ltd", "pvt", "private", "co", "company", "inc",
         "india", "the", "and", "for", "with", "from", "about", "of",
@@ -519,8 +565,8 @@
         const hindiTag = getHindiTagLabel(m.tag);
         const tradingLabel = getTradingStockLabel(m);
         const cleanSummary = String(m.summary || "").trim();
-        const detailText = cleanSummary.length > 450
-          ? cleanSummary.slice(0, 450) + "..."
+        const detailText = cleanSummary.length > 1400
+          ? cleanSummary.slice(0, 1400) + "..."
           : cleanSummary;
 
         return (
