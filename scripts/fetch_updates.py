@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote
@@ -11,6 +12,10 @@ import requests
 IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
 window_start_ist = now_ist - timedelta(hours=24)
+
+# Workflow को तेज़ (30-60s के भीतर) रखने के लिए अनुवाद सीमा
+MAX_TRANSLATE_ITEMS = 80
+MAX_TOTAL_ITEMS = 350
 
 BSE_RSS_URLS = [
     "https://www.bseindia.com/data/xml/announcements.xml",
@@ -66,6 +71,8 @@ STRICT_ORDER_TERMS = [
 ]
 
 _translation_cache = {}
+_http_session = requests.Session()
+_http_session.headers.update({"User-Agent": BASE_HEADERS["User-Agent"]})
 
 
 def clean_text(raw: str) -> str:
@@ -74,37 +81,23 @@ def clean_text(raw: str) -> str:
 
 
 def translate_en_to_hi(text: str) -> str:
-    """अंग्रेज़ी विवरण को हिंदी में अनुवाद करता है; असफल होने पर मूल टेक्स्ट सुरक्षित रखता है।"""
+    """अंग्रेज़ी टेक्स्ट को तेज़ और timeout-safe तरीके से हिंदी में अनुवाद करता है।"""
     cleaned = clean_text(text)
     if not cleaned:
         return ""
     if cleaned in _translation_cache:
         return _translation_cache[cleaned]
 
-    # यदि पहले से हिंदी अक्षर मौजूद हैं
     if re.search(r"[\u0900-\u097f]", cleaned):
         _translation_cache[cleaned] = cleaned
         return cleaned
 
-    # 1. deep-translator उपलब्ध हो तो उसका उपयोग करें
-    try:
-        from deep_translator import GoogleTranslator
-
-        translated = GoogleTranslator(source="en", target="hi").translate(cleaned[:4500])
-        if translated and translated.strip():
-            result = clean_text(translated)
-            _translation_cache[cleaned] = result
-            return result
-    except Exception:
-        pass
-
-    # 2. हल्का HTTP fallback
     try:
         url = (
             "https://translate.googleapis.com/translate_a/single"
-            f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(cleaned[:3000])}"
+            f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(cleaned[:2200])}"
         )
-        resp = requests.get(url, timeout=10)
+        resp = _http_session.get(url, timeout=5)
         resp.raise_for_status()
         data = resp.json()
         parts = [seg[0] for seg in (data[0] or []) if seg and seg[0]]
@@ -122,7 +115,6 @@ def translate_en_to_hi(text: str) -> str:
 def classify_tag(title: str, desc: str) -> str:
     text = f" {clean_text(title).lower()} {clean_text(desc).lower()} "
 
-    # पहले स्पष्ट non-order / general मामलों को बाहर रखें
     if any(ex in text for ex in EXCLUDE_ORDER_TERMS):
         if "dividend" in text or "bonus" in text or "split" in text:
             return "Corporate Action"
@@ -130,7 +122,6 @@ def classify_tag(title: str, desc: str) -> str:
             return "Results"
         return "Latest News"
 
-    # केवल ठोस ऑर्डर / कॉन्ट्रैक्ट पर 'New Order'
     if any(k in text for k in STRICT_ORDER_TERMS):
         return "New Order"
 
@@ -141,42 +132,37 @@ def classify_tag(title: str, desc: str) -> str:
     return "Latest News"
 
 
-def build_detailed_hindi_summary(title_en: str, desc_en: str, tag: str) -> str:
-    """ऑर्डर/फ़ाइलिंग की मुख्य राशि, विषय और विस्तृत जानकारी हिंदी में तैयार करता है।"""
-    full_en = clean_text(desc_en) if clean_text(desc_en) else clean_text(title_en)
-    combined_en = f"{clean_text(title_en)}. {full_en}".strip()
-
-    # राशि / क्षमता / मात्रा जैसे मुख्य आँकड़े निकालें
+def extract_highlights_en(text: str) -> str:
     amounts = re.findall(
         r"(?:rs\.?|inr|₹|usd|\$)?\s*\d+(?:,\d+)*(?:\.\d+)?\s*(?:crore|cr\.?|lakh|lac|million|billion|mw|gw|km|tonnes?)",
-        combined_en,
+        text or "",
         flags=re.IGNORECASE,
     )
-    highlights_en = ", ".join(dict.fromkeys(a.strip() for a in amounts[:4]))
+    return ", ".join(dict.fromkeys(a.strip() for a in amounts[:4]))
 
-    # विषय (Subject) यदि मौजूद हो
-    subj_match = re.search(r"\|?\s*SUBJECT\s*:\s*([^|]+)", combined_en, flags=re.IGNORECASE)
-    subject_en = subj_match.group(1).strip() if subj_match else ""
 
-    # विवरण को पर्याप्त लंबाई (लगभग 650 अक्षर) के साथ हिंदी में अनुवाद करें
-    detail_hi = translate_en_to_hi(full_en[:650])
-    subject_hi = translate_en_to_hi(subject_en) if subject_en else ""
-    highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
+def build_detailed_hindi_summary(title_en: str, desc_en: str, tag: str, should_translate: bool) -> str:
+    """ऑर्डर/फ़ाइलिंग की मुख्य राशि और विस्तृत जानकारी हिंदी में तैयार करता है।"""
+    full_en = clean_text(desc_en) if clean_text(desc_en) else clean_text(title_en)
+    combined_en = f"{clean_text(title_en)}. {full_en}".strip()
+    highlights_en = extract_highlights_en(combined_en)
 
-    lines = []
-    if tag == "New Order":
-        lines.append("प्रकार: नया ऑर्डर / कॉन्ट्रैक्ट अपडेट")
-    elif tag == "Results":
-        lines.append("प्रकार: वित्तीय नतीजे / रिपोर्ट अपडेट")
-    elif tag == "Corporate Action":
-        lines.append("प्रकार: कॉर्पोरेट एक्शन")
+    if should_translate:
+        detail_hi = translate_en_to_hi(full_en[:650])
+        highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
     else:
-        lines.append("प्रकार: एक्सचेंज अपडेट / सूचना")
+        detail_hi = full_en[:650]
+        highlights_hi = highlights_en
 
+    type_label = {
+        "New Order": "प्रकार: नया ऑर्डर / कॉन्ट्रैक्ट अपडेट",
+        "Results": "प्रकार: वित्तीय नतीजे / रिपोर्ट अपडेट",
+        "Corporate Action": "प्रकार: कॉर्पोरेट एक्शन",
+    }.get(tag, "प्रकार: एक्सचेंज अपडेट / सूचना")
+
+    lines = [type_label]
     if highlights_hi:
         lines.append(f"मुख्य राशि / विवरण: {highlights_hi}")
-    if subject_hi:
-        lines.append(f"विषय: {subject_hi}")
     if detail_hi:
         lines.append(f"विस्तृत जानकारी: {detail_hi}")
 
@@ -218,15 +204,13 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         company_en = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title[:45].strip()
         tag = classify_tag(raw_title, raw_desc)
 
-        # शीर्षक और विस्तृत विवरण हिंदी में
-        title_hi = translate_en_to_hi(raw_title)
-        summary_hi = build_detailed_hindi_summary(raw_title, raw_desc, tag)
-
         parsed.append({
             "exchange": exchange,
             "company": company_en,
-            "title": title_hi or raw_title,
-            "summary": summary_hi or (raw_desc if raw_desc else raw_title),
+            "_raw_title": raw_title,
+            "_raw_desc": raw_desc,
+            "title": raw_title,
+            "summary": raw_desc if raw_desc else raw_title,
             "tag": tag,
             "published_at": pub_date,
             "source_url": link,
@@ -235,49 +219,63 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
 
 
 def fetch_all_updates():
+    start_ts = time.time()
     all_items = []
     seen_keys = set()
 
     # 1. BSE कॉर्पोरेट फ़ीड
     for url in BSE_RSS_URLS:
         try:
-            resp = requests.get(url, headers=BASE_HEADERS, timeout=20)
+            resp = requests.get(url, headers=BASE_HEADERS, timeout=12)
             resp.raise_for_status()
             for entry in parse_rss_items(resp.content, "BSE"):
-                key = clean_key(entry["company"], entry["title"])
+                key = clean_key(entry["company"], entry["_raw_title"])
                 if key not in seen_keys:
                     seen_keys.add(key)
                     all_items.append(entry)
+            print(f"BSE fetched: {url} (total so far: {len(all_items)})")
         except Exception as e:
             print(f"BSE fetch warning ({url}): {e}")
 
     # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड
-    session = requests.Session()
-    session.headers.update(BASE_HEADERS)
+    nse_session = requests.Session()
+    nse_session.headers.update(BASE_HEADERS)
     try:
-        session.get("https://www.nseindia.com", timeout=15)
+        nse_session.get("https://www.nseindia.com", timeout=8)
     except Exception as e:
         print(f"NSE cookie warning: {e}")
 
     for url in NSE_RSS_URLS:
         try:
-            resp = session.get(url, timeout=20)
+            resp = nse_session.get(url, timeout=12)
             resp.raise_for_status()
             for entry in parse_rss_items(resp.content, "NSE"):
-                key = clean_key(entry["company"], entry["title"])
+                key = clean_key(entry["company"], entry["_raw_title"])
                 if key not in seen_keys:
                     seen_keys.add(key)
                     all_items.append(entry)
+            print(f"NSE fetched: {url} (total so far: {len(all_items)})")
         except Exception as e:
             print(f"NSE fetch warning ({url}): {e}")
 
     # नए ऑर्डर्स को प्राथमिकता (ऊपर) दिखाने के लिए सॉर्ट करें
     all_items.sort(key=lambda x: 0 if x["tag"] == "New Order" else 1)
+    selected = all_items[:MAX_TOTAL_ITEMS]
 
-    for idx, item in enumerate(all_items, start=1):
+    print(f"Translating top {min(len(selected), MAX_TRANSLATE_ITEMS)} of {len(selected)} items to Hindi...")
+    for idx, item in enumerate(selected, start=1):
+        should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 90
+        raw_t = item.pop("_raw_title")
+        raw_d = item.pop("_raw_desc")
+
+        item["title"] = translate_en_to_hi(raw_t) if should_translate else raw_t
+        item["summary"] = build_detailed_hindi_summary(raw_t, raw_d, item["tag"], should_translate)
         item["id"] = idx
 
-    return all_items
+        if idx % 20 == 0 or idx == len(selected):
+            print(f"Processed {idx}/{len(selected)} items in {round(time.time() - start_ts, 1)}s")
+
+    return selected
 
 
 def main():
@@ -292,7 +290,7 @@ def main():
         "coverage_window": window_label,
         "total_updates": len(updates),
         "disclaimer": "यह डेटा केवल सूचना के उद्देश्य से है। यह किसी भी प्रकार की Buy/Sell या निवेश की सलाह नहीं है।",
-        "updates": updates[:350],
+        "updates": updates,
     }
 
     with open("data/updates.json", "w", encoding="utf-8") as f:
