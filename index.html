@@ -18,11 +18,11 @@
       --order-text: #166534;
     }
     *, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
     body { background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
 
     /* Header */
@@ -136,7 +136,13 @@
     }
     .tag.order { background: var(--order-bg); color: var(--order-text); }
     .card-title { font-weight: 600; font-size: 0.94rem; margin-bottom: 6px; color: #0f172a; }
-    .card-summary { font-size: 0.87rem; color: var(--muted); margin-bottom: 10px; }
+    .card-summary {
+      font-size: 0.87rem;
+      color: #334155;
+      margin-bottom: 10px;
+      white-space: pre-line;
+      line-height: 1.55;
+    }
     .card-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; color: var(--muted); border-top: 1px solid #f1f5f9; padding-top: 8px; }
     .card-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
     .card-footer a:hover { text-decoration: underline; }
@@ -171,12 +177,13 @@
       background: #f8fafc;
     }
     .msg {
-      max-width: 88%;
+      max-width: 90%;
       padding: 10px 13px;
       border-radius: 12px;
       font-size: 0.89rem;
       white-space: pre-line;
       word-wrap: break-word;
+      line-height: 1.5;
     }
     .msg.bot { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
     .msg.user { background: var(--primary); color: #fff; align-self: flex-end; }
@@ -289,7 +296,7 @@
   <main id="newsSection">
     <div class="controls">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="कंपनी का नाम या कीवर्ड खोजें (जैसे Tata, Rail, Order, Bank)..." />
+        <input type="text" id="searchInput" placeholder="कंपनी का नाम या कीवर्ड खोजें (जैसे Tata, Rail, ऑर्डर, Bank)..." />
       </div>
       <div class="filter-btns">
         <button class="filter-btn active" data-filter="ALL">सभी अपडेट्स</button>
@@ -310,7 +317,7 @@
       <span>केवल आज सुबह 8:00 AM के ताज़ा डेटा पर आधारित</span>
     </div>
     <div class="chat-messages" id="chatMessages">
-      <div class="msg bot">नमस्ते! किसी भी लिस्टेड कंपनी का नाम लिखें या पूछें "आज के नए ऑर्डर्स दिखाओ" — मैं केवल आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स से जानकारी दूँगा।</div>
+      <div class="msg bot">नमस्ते! किसी भी लिस्टेड कंपनी का नाम लिखें या पूछें "आज के नए ऑर्डर्स दिखाओ" — मैं केवल आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स की विस्तृत जानकारी हिंदी में दूँगा।</div>
     </div>
     <div class="chat-input-area">
       <input type="text" id="chatInput" placeholder="कंपनी का नाम लिखें..." />
@@ -350,6 +357,13 @@
   let allUpdates = [];
   let activeFilter = "ALL";
 
+  function getHindiTagLabel(tag) {
+    if (tag === "New Order") return "नया ऑर्डर";
+    if (tag === "Results") return "वित्तीय नतीजे";
+    if (tag === "Corporate Action") return "कॉर्पोरेट एक्शन";
+    return "ताज़ा अपडेट";
+  }
+
   async function loadUpdates() {
     try {
       const res = await fetch("./data/updates.json?t=" + Date.now());
@@ -375,9 +389,9 @@
 
     const filtered = allUpdates.filter(item => {
       const matchesQuery = !query ||
-        item.company.toLowerCase().includes(query) ||
-        item.title.toLowerCase().includes(query) ||
-        item.summary.toLowerCase().includes(query);
+        (item.company || "").toLowerCase().includes(query) ||
+        (item.title || "").toLowerCase().includes(query) ||
+        (item.summary || "").toLowerCase().includes(query);
 
       const matchesTag = activeFilter === "ALL" ||
         (activeFilter === "New Order" && item.tag === "New Order") ||
@@ -398,7 +412,7 @@
             <span class="company-name">${escapeHtml(item.company)}</span>
             <span class="exchange-pill">${escapeHtml(item.exchange || 'BSE/NSE')}</span>
           </div>
-          <span class="tag ${item.tag === 'New Order' ? 'order' : ''}">${escapeHtml(item.tag)}</span>
+          <span class="tag ${item.tag === 'New Order' ? 'order' : ''}">${escapeHtml(getHindiTagLabel(item.tag))}</span>
         </div>
         <div class="card-title">${escapeHtml(item.title)}</div>
         <div class="card-summary">${escapeHtml(item.summary)}</div>
@@ -416,8 +430,7 @@
     }[m]));
   }
 
-  // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से जवाब)
-  // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से जवाब)
+  // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से विस्तृत हिंदी जवाब)
   function handleChat() {
     const input = document.getElementById("chatInput");
     const q = input.value.trim();
@@ -438,110 +451,4 @@
     } else {
       // 2. सामान्य/कॉमन शब्द हटाकर असली कंपनी/कीवर्ड निकालें
       const stopWords = new Set([
-        "limited", "ltd", "pvt", "private", "co", "company", "inc",
-        "india", "the", "and", "for", "with", "from", "about", "of",
-        "ke", "bare", "me", "mein", "batao", "bataye", "bataiye",
-        "kya", "hai", "hain", "ka", "ki", "show", "latest", "news",
-        "update", "updates", "aaj", "today"
-      ]);
-
-      const rawWords = lowerQ
-        .replace(/[^a-z0-9\u0900-\u097f\s]/gi, " ")
-        .split(/\s+/)
-        .filter(w => w.length >= 2 && !stopWords.has(w));
-
-      // पहले पूरा phrase कंपनी नाम में चेक करें
-      const cleanPhrase = lowerQ
-        .replace(/\b(limited|ltd|pvt|private|ke bare me|ke baare mein|batao|bataye|bataiye)\b/gi, "")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      const scored = allUpdates
-        .map(u => {
-          const comp = String(u.company || "").toLowerCase();
-          const title = String(u.title || "").toLowerCase();
-          const summary = String(u.summary || "").toLowerCase();
-
-          let score = 0;
-
-          if (cleanPhrase.length >= 3 && comp.includes(cleanPhrase)) {
-            score += 100;
-          }
-
-          for (const w of rawWords) {
-            if (comp.includes(w)) score += 25;
-            if (title.includes(w)) score += 8;
-            if (summary.includes(w)) score += 4;
-          }
-
-          return { item: u, score };
-        })
-        .filter(entry => entry.score > 0)
-        .sort((a, b) => b.score - a.score);
-
-      matches = scored.map(entry => entry.item).slice(0, 6);
-    }
-
-    if (matches.length > 0) {
-      const reply = matches.map((m, i) => {
-        const shortSummary = m.summary ? `\n${m.summary.slice(0, 180)}${m.summary.length > 180 ? "..." : ""}` : "";
-        return `${i + 1}. ${m.company} [${m.exchange || "BSE/NSE"}] (${m.tag}):\n${m.title}${shortSummary}\n🕒 ${m.published_at}`;
-      }).join("\n\n");
-
-      addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स में यह जानकारी मिली है:\n\n" + reply, "bot");
-    } else {
-      addMsg(
-        `"${q}" से जुड़ी कोई नई फ़ाइलिंग या ऑर्डर आज सुबह 8:00 AM के ताज़ा डेटा में नहीं मिला। (पुराना डेटा हटा दिया गया है और केवल आज के बैच में खोज की जाती है।)`,
-        "bot"
-      );
-    }
-  }
-
-  function addMsg(text, sender) {
-    const box = document.getElementById("chatMessages");
-    const div = document.createElement("div");
-    div.className = "msg " + sender;
-    div.textContent = text;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-  }
-
-  document.getElementById("searchInput").addEventListener("input", renderNews);
-  document.querySelectorAll(".filter-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeFilter = btn.dataset.filter;
-      renderNews();
-    });
-  });
-
-  document.getElementById("sendBtn").addEventListener("click", handleChat);
-  document.getElementById("chatInput").addEventListener("keypress", e => {
-    if (e.key === "Enter") handleChat();
-  });
-
-  // मोबाइल टैब स्विचर
-  const tabNews = document.getElementById("tabNews");
-  const tabChat = document.getElementById("tabChat");
-  const newsSec = document.getElementById("newsSection");
-  const chatSec = document.getElementById("chatSection");
-
-  tabNews.addEventListener("click", () => {
-    tabNews.classList.add("active");
-    tabChat.classList.remove("active");
-    newsSec.classList.remove("hidden-mobile");
-    chatSec.classList.add("hidden-mobile");
-  });
-
-  tabChat.addEventListener("click", () => {
-    tabChat.classList.add("active");
-    tabNews.classList.remove("active");
-    chatSec.classList.remove("hidden-mobile");
-    newsSec.classList.add("hidden-mobile");
-  });
-
-  loadUpdates();
-</script>
-</body>
-</html>
+        "limited
