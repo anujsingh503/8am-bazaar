@@ -412,6 +412,7 @@
   }
 
   // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से जवाब)
+  // चैटबॉट लॉजिक (केवल आज सुबह 8:00 AM के ताज़ा डेटाबेस से जवाब)
   function handleChat() {
     const input = document.getElementById("chatInput");
     const q = input.value.trim();
@@ -423,22 +424,71 @@
     const lowerQ = q.toLowerCase();
     let matches = [];
 
-    if (lowerQ.includes("order") || lowerQ.includes("ऑर्डर")) {
+    // 1. यदि यूज़र स्पष्ट रूप से "order" या "ऑर्डर" मांग रहा है
+    const isOrderQuery =
+      /\b(order|orders)\b/i.test(lowerQ) || lowerQ.includes("ऑर्डर");
+
+    if (isOrderQuery) {
       matches = allUpdates.filter(u => u.tag === "New Order").slice(0, 6);
     } else {
-      const words = lowerQ.split(/\s+/).filter(w => w.length > 2);
-      matches = allUpdates.filter(u =>
-        words.some(w => u.company.toLowerCase().includes(w) || u.title.toLowerCase().includes(w))
-      ).slice(0, 6);
+      // 2. सामान्य/कॉमन शब्द हटाकर असली कंपनी/कीवर्ड निकालें
+      const stopWords = new Set([
+        "limited", "ltd", "pvt", "private", "co", "company", "inc",
+        "india", "the", "and", "for", "with", "from", "about", "of",
+        "ke", "bare", "me", "mein", "batao", "bataye", "bataiye",
+        "kya", "hai", "hain", "ka", "ki", "show", "latest", "news",
+        "update", "updates", "aaj", "today"
+      ]);
+
+      const rawWords = lowerQ
+        .replace(/[^a-z0-9\u0900-\u097f\s]/gi, " ")
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !stopWords.has(w));
+
+      // पहले पूरा phrase कंपनी नाम में चेक करें
+      const cleanPhrase = lowerQ
+        .replace(/\b(limited|ltd|pvt|private|ke bare me|ke baare mein|batao|bataye|bataiye)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const scored = allUpdates
+        .map(u => {
+          const comp = String(u.company || "").toLowerCase();
+          const title = String(u.title || "").toLowerCase();
+          const summary = String(u.summary || "").toLowerCase();
+
+          let score = 0;
+
+          if (cleanPhrase.length >= 3 && comp.includes(cleanPhrase)) {
+            score += 100;
+          }
+
+          for (const w of rawWords) {
+            if (comp.includes(w)) score += 25;
+            if (title.includes(w)) score += 8;
+            if (summary.includes(w)) score += 4;
+          }
+
+          return { item: u, score };
+        })
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      matches = scored.map(entry => entry.item).slice(0, 6);
     }
 
     if (matches.length > 0) {
-      const reply = matches.map((m, i) =>
-        `${i + 1}. ${m.company} [${m.exchange}] (${m.tag}):\n${m.title}\n🕒 ${m.published_at}`
-      ).join("\n\n");
+      const reply = matches.map((m, i) => {
+        const shortSummary = m.summary ? `\n${m.summary.slice(0, 180)}${m.summary.length > 180 ? "..." : ""}` : "";
+        return `${i + 1}. ${m.company} [${m.exchange || "BSE/NSE"}] (${m.tag}):\n${m.title}${shortSummary}\n🕒 ${m.published_at}`;
+      }).join("\n\n");
+
       addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स में यह जानकारी मिली है:\n\n" + reply, "bot");
     } else {
-      addMsg("आज सुबह 8:00 AM के ताज़ा एक्सचेंज अपडेट्स में इस कंपनी से जुड़ी कोई नई फ़ाइलिंग या ऑर्डर दर्ज नहीं है। (कल का पुराना डेटा सिस्टम से हटा दिया गया है।)", "bot");
+      addMsg(
+        `"${q}" से जुड़ी कोई नई फ़ाइलिंग या ऑर्डर आज सुबह 8:00 AM के ताज़ा डेटा में नहीं मिला। (पुराना डेटा हटा दिया गया है और केवल आज के बैच में खोज की जाती है।)`,
+        "bot"
+      );
     }
   }
 
