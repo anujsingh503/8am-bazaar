@@ -13,7 +13,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
 window_start_ist = now_ist - timedelta(hours=24)
 
-# Workflow को तेज़ (30-60s के भीतर) रखने के लिए अनुवाद सीमा
+# Workflow को तेज़ रखने के लिए अनुवाद सीमा
 MAX_TRANSLATE_ITEMS = 80
 MAX_TOTAL_ITEMS = 350
 
@@ -34,7 +34,23 @@ BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# गैर-ऑर्डर / सामान्य कॉर्पोरेट या म्यूचुअल फंड शब्द — इन पर 'New Order' नहीं लगेगा
+# म्यूचुअल फंड / NAV एंट्रीज़ जिन्हें पूरी तरह बाहर रखना है
+MUTUAL_FUND_SKIP_TERMS = [
+    "nav upload",
+    "mutual fund",
+    "floater fund",
+    "index fund",
+    "hybrid fund",
+    "arbitrage fund",
+    "elss",
+    "idcw",
+    "expense ratio",
+    "current expense ratio",
+    "scheme information document",
+    "statement of additional information",
+]
+
+# गैर-ऑर्डर शब्द — इन पर 'New Order' टैग नहीं लगेगा
 NON_ORDER_TERMS = [
     "memorandum of understanding",
     " mou",
@@ -50,16 +66,6 @@ NON_ORDER_TERMS = [
     "postal ballot",
     "shareholding pattern",
     "credit rating",
-    "mutual fund",
-    "floater fund",
-    "index fund",
-    "hybrid fund",
-    "arbitrage fund",
-    "elss",
-    "idcw",
-    "nav",
-    "expense ratio",
-    "current expense ratio",
 ]
 
 # केवल वास्तविक ऑर्डर / कॉन्ट्रैक्ट वाले शब्द
@@ -81,7 +87,7 @@ STRICT_ORDER_TERMS = [
     "new order",
 ]
 
-# वास्तविक ट्रेडिंग टिकर / सिंबल मैप (संख्यात्मक कोड के बजाय साफ़ सिंबल के लिए)
+# वास्तविक ट्रेडिंग टिकर / सिंबल मैप
 KNOWN_TICKERS = {
     "ongc": "ONGC",
     "oil and natural gas": "ONGC",
@@ -188,14 +194,12 @@ def extract_company_and_symbol(raw_title: str, exchange: str):
         if re.search(rf"\b{re.escape(key_phrase)}\b", lower_comp):
             return company_clean, f"{exchange}: {ticker}"
 
-    # NSE/Title में pure alphabetic ticker (जैसे ONGC, SWIGGY, NBCC, NHPC, NFL, HCC) ढूंढें
     parts = [p.strip() for p in raw_title.split("-") if p.strip()]
     for p in parts[:3]:
         token = re.sub(r"[^A-Za-z&]", "", p)
         if token.isupper() and 2 <= len(token) <= 15 and token not in {"BSE", "NSE", "LTD", "LIMITED"}:
             return company_clean, f"{exchange}: {token}"
 
-    # Fallback: company नाम से बिना अंक के साफ़ uppercase सिंबल बनाएं
     words = re.findall(r"[A-Za-z]+", company_clean)
     stop = {
         "limited", "ltd", "pvt", "private", "co", "company", "corp",
@@ -226,47 +230,60 @@ def build_detailed_hindi_summary(
     tag: str,
     should_translate: bool,
     company_en: str = "",
-    exchange: str = "",
+    trading_symbol: str = "",
     published_at: str = "",
 ) -> str:
-    """ऑर्डर/फ़ाइलिंग की मुख्य राशि, संदर्भ और विस्तृत जानकारी हिंदी में तैयार करता है।"""
+    """केवल 'विस्तृत विवरण:' के भीतर कम से कम 5-6 लाइन का साफ़ और विस्तृत हिंदी विवरण बनाता है।"""
     clean_title = clean_text(title_en)
     clean_desc = clean_text(desc_en)
 
-    if not clean_desc or clean_desc.lower() == clean_title.lower():
-        full_en = clean_title
-    elif clean_title.lower() in clean_desc.lower():
-        full_en = clean_desc
+    subject_en = ""
+    if "|Subject:" in clean_desc:
+        body_en, subject_en = [p.strip() for p in clean_desc.split("|Subject:", 1)]
+    elif "Subject:" in clean_desc:
+        body_en, subject_en = [p.strip() for p in clean_desc.split("Subject:", 1)]
     else:
-        full_en = f"{clean_title}. {clean_desc}".strip()
+        body_en = clean_desc if clean_desc else clean_title
 
-    highlights_en = extract_highlights_en(full_en)
+    if not body_en or body_en.lower() == clean_title.lower():
+        body_en = clean_title
+
+    combined_en = f"{clean_title}. {body_en} {subject_en}".strip()
+    highlights_en = extract_highlights_en(combined_en)
 
     if should_translate:
-        detail_hi = translate_en_to_hi(full_en[:1500])
+        body_hi = translate_en_to_hi(body_en[:1500])
+        subject_hi = translate_en_to_hi(subject_en[:400]) if subject_en else ""
         highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
     else:
-        detail_hi = full_en[:1500]
+        body_hi = body_en[:1500]
+        subject_hi = subject_en[:400]
         highlights_hi = highlights_en
 
-    type_label = {
-        "New Order": "प्रकार: नया ऑर्डर / कॉन्ट्रैक्ट अपडेट",
-        "Results": "प्रकार: वित्तीय नतीजे / रिपोर्ट अपडेट",
-        "Corporate Action": "प्रकार: कॉर्पोरेट एक्शन",
-    }.get(tag, "प्रकार: एक्सचेंज अपडेट / सूचना")
-
-    lines = [type_label]
-    if company_en:
-        ex_part = f" ({exchange})" if exchange else ""
-        lines.append(f"कंपनी: {company_en}{ex_part}")
+    lower_all = combined_en.lower()
     if highlights_hi:
-        lines.append(f"मुख्य राशि / आँकड़े: {highlights_hi}")
-    if detail_hi:
-        lines.append(f"विस्तृत विवरण: {detail_hi}")
-    if published_at:
-        lines.append(f"समय: {published_at}")
+        impact_line = f"इस घोषणा में {highlights_hi} से जुड़े आँकड़े सामने आए हैं, जो कंपनी के व्यवसाय और कार्य-परिमाण का अहम हिस्सा हैं।"
+    elif tag == "New Order":
+        impact_line = "कंपनी को नया ऑर्डर या अनुबंध मिला है, जिससे आगे चलकर कंपनी की ऑर्डर बुक और राजस्व क्षमता को समर्थन मिल सकता है।"
+    elif "analyst" in lower_all or "investor" in lower_all or "meet" in lower_all:
+        impact_line = "यह अपडेट विश्लेषकों या निवेशकों के साथ होने वाली बैठक/चर्चा से जुड़ा है, जिसमें कारोबार से जुड़ी सामान्य जानकारी साझा की जाती है।"
+    elif "dividend" in lower_all or "bonus" in lower_all or "split" in lower_all or "record date" in lower_all:
+        impact_line = "यह शेयरधारकों से जुड़ी कॉर्पोरेट कार्रवाई की सूचना है, इसलिए पात्रता और समय-सीमा से जुड़े नियमों पर ध्यान देना उपयोगी रहता है।"
+    elif "board meeting" in lower_all or "result" in lower_all or "financial" in lower_all:
+        impact_line = "यह फाइलिंग निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के महत्वपूर्ण नीतिगत फैसलों से जुड़ी है।"
+    else:
+        impact_line = "कंपनी ने एक्सचेंज नियमों के तहत यह आधिकारिक सूचना साझा की है, जिसकी पूरी पुष्टि आधिकारिक दस्तावेज़ से की जा सकती है।"
 
-    return "\n".join(lines)
+    topic_line = f"मुख्य विषय: {subject_hi}।" if subject_hi else "यह एक आधिकारिक एक्सचेंज फाइलिंग है।"
+    time_line = f"जारी समय: {published_at}।" if published_at else ""
+
+    detail_paragraph = (
+        f"{company_en} ({trading_symbol}) से जुड़ी यह सूचना {body_hi} "
+        f"{topic_line} {impact_line} {time_line}"
+    ).strip()
+
+    detail_paragraph = re.sub(r"\s+", " ", detail_paragraph)
+    return f"विस्तृत विवरण: {detail_paragraph}"
 
 
 def clean_key(company: str, title: str) -> str:
@@ -300,7 +317,11 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         if not raw_title or not is_within_24h_window(pub_date):
             continue
 
-        # कंपनी का नाम, ट्रेडिंग सिंबल और NSE/BSE अंग्रेज़ी में ही रखें
+        # म्यूचुअल फंड NAV / IDCW जैसी गैर-स्टॉक एंट्रीज़ को बाहर रखें
+        lower_check = f" {raw_title.lower()} {raw_desc.lower()} "
+        if any(mf in lower_check for mf in MUTUAL_FUND_SKIP_TERMS):
+            continue
+
         company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
         tag = classify_tag(raw_title, raw_desc)
 
@@ -376,7 +397,7 @@ def fetch_all_updates():
             item["tag"],
             should_translate,
             company_en=item["company"],
-            exchange=item["exchange"],
+            trading_symbol=item["trading_symbol"],
             published_at=item["published_at"],
         )
         item["id"] = idx
