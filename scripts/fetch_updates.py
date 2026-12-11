@@ -9,12 +9,17 @@ from urllib.parse import quote
 import xml.etree.ElementTree as ET
 import requests
 
+try:
+    from deep_translator import GoogleTranslator
+except Exception:
+    GoogleTranslator = None
+
 # भारतीय समय (IST)
 IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
 window_start_ist = now_ist - timedelta(hours=24)
 
-# सभी चुने गए आइटम्स का हिंदी अनुवाद सुनिश्चित करने के लिए सीमा बढ़ाई गई
+# सभी चुने गए आइटम्स का हिंदी अनुवाद सुनिश्चित करने की सीमा
 MAX_TRANSLATE_ITEMS = 250
 MAX_TOTAL_ITEMS = 250
 
@@ -156,6 +161,7 @@ KNOWN_TICKERS = {
 _translation_cache = {}
 _http_session = requests.Session()
 _http_session.headers.update({"User-Agent": BASE_HEADERS["User-Agent"]})
+_gt_translator = GoogleTranslator(source="en", target="hi") if GoogleTranslator else None
 
 
 def clean_text(raw: str) -> str:
@@ -164,36 +170,59 @@ def clean_text(raw: str) -> str:
     return re.sub(r"\s+", " ", no_tags).strip()
 
 
-def translate_en_to_hi(text: str) -> str:
-    """अंग्रेज़ी टेक्स्ट को तेज़ और timeout-safe तरीके से हिंदी में अनुवाद करता है।"""
+def has_hindi(text: str) -> bool:
+    return bool(re.search(r"[\u0900-\u097f]", text or ""))
+
+
+def translate_en_to_hi(text: str, retries: int = 2) -> str:
+    """अंग्रेज़ी टेक्स्ट को हिंदी में अनुवाद करता है; सफल न होने पर खाली स्ट्रिंग लौटाता है ताकि अधूरा अंग्रेज़ी न दिखे।"""
     cleaned = clean_text(text)
     if not cleaned:
         return ""
     if cleaned in _translation_cache:
         return _translation_cache[cleaned]
 
-    if re.search(r"[\u0900-\u097f]", cleaned):
+    if has_hindi(cleaned) and not re.search(r"[A-Za-z]{4,}", cleaned):
         _translation_cache[cleaned] = cleaned
         return cleaned
 
-    try:
-        url = (
-            "https://translate.googleapis.com/translate_a/single"
-            f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(cleaned[:2400])}"
-        )
-        resp = _http_session.get(url, timeout=5)
-        resp.raise_for_status()
-        data = resp.json()
-        parts = [seg[0] for seg in (data[0] or []) if seg and seg[0]]
-        if parts:
-            result = clean_text("".join(parts))
-            _translation_cache[cleaned] = result
-            return result
-    except Exception:
-        pass
+    snippet = cleaned[:1800]
 
-    _translation_cache[cleaned] = cleaned
-    return cleaned
+    for attempt in range(retries + 1):
+        # 1. deep-translator प्रयास
+        if _gt_translator is not None:
+            try:
+                translated = _gt_translator.translate(snippet)
+                if translated and has_hindi(translated):
+                    result = clean_text(translated)
+                    _translation_cache[cleaned] = result
+                    time.sleep(0.1)
+                    return result
+            except Exception:
+                pass
+
+        # 2. Google translate endpoint fallback
+        try:
+            url = (
+                "https://translate.googleapis.com/translate_a/single"
+                f"?client=gtx&sl=en&tl=hi&dt=t&q={quote(snippet)}"
+            )
+            resp = _http_session.get(url, timeout=6)
+            resp.raise_for_status()
+            data = resp.json()
+            parts = [seg[0] for seg in (data[0] or []) if seg and seg[0]]
+            if parts:
+                result = clean_text("".join(parts))
+                if has_hindi(result):
+                    _translation_cache[cleaned] = result
+                    time.sleep(0.1)
+                    return result
+        except Exception:
+            pass
+
+        time.sleep(0.25 * (attempt + 1))
+
+    return ""
 
 
 def classify_tag(title: str, desc: str) -> str:
@@ -275,7 +304,7 @@ def build_detailed_hindi_summary(
     tag: str,
     should_translate: bool,
 ) -> str:
-    """केवल 'विस्तृत विवरण:' के भीतर 'इस कंपनी से जुड़ी यह सूचना...' के साथ 5-6 लाइन का साफ़ हिंदी विवरण बनाता है।"""
+    """केवल 'विस्तृत विवरण:' के भीतर पूर्ण हिंदी में 5-6 लाइन का साफ़ विवरण बनाता है (बिना किसी अंग्रेज़ी वाक्य के)।"""
     clean_title = clean_nse_raw_fields(title_en)
     clean_desc = clean_nse_raw_fields(desc_en)
 
@@ -286,16 +315,33 @@ def build_detailed_hindi_summary(
     combined_en = f"{clean_title}. {body_en}".strip()
     highlights_en = extract_highlights_en(combined_en)
 
-    if should_translate:
-        body_hi = translate_en_to_hi(body_en[:1500])
-        highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
-    else:
-        body_hi = body_en[:1500]
-        highlights_hi = highlights_en
+    body_hi = translate_en_to_hi(body_en[:1500]) if should_translate else ""
+    highlights_hi = translate_en_to_hi(highlights_en) if (should_translate and highlights_en) else ""
 
-    # यदि अनुवाद किसी कारण से अधूरा या अंग्रेजी में रह जाए तो दोबारा प्रयास करें
-    if should_translate and not re.search(r"[\u0900-\u097f]", body_hi):
-        body_hi = translate_en_to_hi(body_en[:1200])
+    # यदि अनुवाद उपलब्ध नहीं है तो विषय/प्रकार के अनुसार शुद्ध हिंदी में विवरण तैयार करें
+    if not body_hi:
+        lower_tmp = combined_en.lower()
+        if "clarification" in lower_tmp:
+            body_hi = (
+                "स्टॉक एक्सचेंज ने कंपनी से हालिया फाइलिंग या वित्तीय/कारोबारी विषय पर स्पष्टीकरण मांगा है "
+                "और कंपनी की प्रतिक्रिया से जुड़ी स्थिति से अवगत कराया है।"
+            )
+        elif tag == "New Order":
+            body_hi = (
+                "कंपनी ने स्टॉक एक्सचेंज को नए कार्य आदेश या व्यावसायिक अनुबंध से जुड़ी महत्वपूर्ण जानकारी साझा की है।"
+            )
+        elif tag == "Results":
+            body_hi = (
+                "कंपनी ने वित्तीय नतीजों या बोर्ड बैठक से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज में दर्ज की है।"
+            )
+        elif tag == "Corporate Action":
+            body_hi = (
+                "कंपनी ने शेयरधारकों से जुड़ी कॉर्पोरेट कार्रवाई की आधिकारिक सूचना एक्सचेंज को प्रस्तुत की है।"
+            )
+        else:
+            body_hi = (
+                "कंपनी ने अपने कारोबार और नियामकीय अनुपालन से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज को दी है।"
+            )
 
     lower_all = combined_en.lower()
     if highlights_hi:
@@ -469,12 +515,13 @@ def fetch_all_updates():
 
     print(f"Translating top {min(len(selected), MAX_TRANSLATE_ITEMS)} of {len(selected)} items to Hindi...")
     for idx, item in enumerate(selected, start=1):
-        should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 240
+        should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 260
         raw_t = item.pop("_raw_title")
         raw_d = item.pop("_raw_desc")
         clean_t = clean_nse_raw_fields(raw_t)
 
-        item["title"] = translate_en_to_hi(clean_t) if should_translate else clean_t
+        translated_title = translate_en_to_hi(clean_t) if should_translate else ""
+        item["title"] = translated_title if translated_title else item["company"]
         item["summary"] = build_detailed_hindi_summary(
             raw_t,
             raw_d,
