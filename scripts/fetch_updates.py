@@ -34,8 +34,8 @@ BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# म्यूचुअल फंड / NAV एंट्रीज़ जिन्हें पूरी तरह बाहर रखना है
-MUTUAL_FUND_SKIP_TERMS = [
+# केवल Equity रखना है — Index, Mutual Fund, ETF, Debt/Bond/NCD/CP/Fund को बाहर रखें
+NON_EQUITY_SKIP_TERMS = [
     "nav upload",
     "mutual fund",
     "floater fund",
@@ -48,6 +48,25 @@ MUTUAL_FUND_SKIP_TERMS = [
     "current expense ratio",
     "scheme information document",
     "statement of additional information",
+    "etf",
+    "exchange traded fund",
+    "nifty",
+    "sensex",
+    "bank nifty",
+    "finnifty",
+    "midcap select",
+    "index",
+    "reit",
+    "invit",
+    "debenture",
+    "non-convertible",
+    "ncd",
+    "commercial paper",
+    "redemption",
+    "interest payment",
+    "coupon",
+    "amc",
+    "asset management company",
 ]
 
 # गैर-ऑर्डर शब्द — इन पर 'New Order' टैग नहीं लगेगा
@@ -66,6 +85,12 @@ NON_ORDER_TERMS = [
     "postal ballot",
     "shareholding pattern",
     "credit rating",
+    "appointment",
+    "appointed",
+    "director",
+    "resignation",
+    "allotment",
+    "warrant",
 ]
 
 # केवल वास्तविक ऑर्डर / कॉन्ट्रैक्ट वाले शब्द
@@ -87,7 +112,7 @@ STRICT_ORDER_TERMS = [
     "new order",
 ]
 
-# वास्तविक ट्रेडिंग टिकर / सिंबल मैप
+# वास्तविक Equity ट्रेडिंग टिकर / सिंबल मैप
 KNOWN_TICKERS = {
     "ongc": "ONGC",
     "oil and natural gas": "ONGC",
@@ -184,7 +209,7 @@ def classify_tag(title: str, desc: str) -> str:
 
 
 def extract_company_and_symbol(raw_title: str, exchange: str):
-    """कंपनी का नाम और बिना numeric code के Buy/Sell ट्रेडिंग सिंबल निकालता है।"""
+    """कंपनी का नाम और बिना numeric code के Equity ट्रेडिंग सिंबल निकालता है।"""
     head = raw_title.split("-")[0].strip() if "-" in raw_title else raw_title[:65].strip()
     company_clean = re.sub(r"\s*\([^()]+\)\s*", " ", head).strip()
     company_clean = re.sub(r"\s+", " ", company_clean).strip() or head
@@ -229,13 +254,10 @@ def build_detailed_hindi_summary(
     desc_en: str,
     tag: str,
     should_translate: bool,
-    company_en: str = "",
-    trading_symbol: str = "",
-    published_at: str = "",
 ) -> str:
-    """केवल 'विस्तृत विवरण:' के भीतर कम से कम 5-6 लाइन का साफ़ और विस्तृत हिंदी विवरण बनाता है।"""
-    clean_title = clean_text(title_en)
-    clean_desc = clean_text(desc_en)
+    """केवल 'विस्तृत विवरण:' के भीतर 'इस कंपनी से जुड़ी यह सूचना...' के साथ 5-6 लाइन का साफ़ हिंदी विवरण बनाता है।"""
+    clean_title = re.sub(r"\s*\(\d+\)\s*", " ", clean_text(title_en)).strip()
+    clean_desc = re.sub(r"\s*\(\d+\)\s*", " ", clean_text(desc_en)).strip()
 
     subject_en = ""
     if "|Subject:" in clean_desc:
@@ -262,32 +284,38 @@ def build_detailed_hindi_summary(
 
     lower_all = combined_en.lower()
     if highlights_hi:
-        impact_line = f"इस घोषणा में {highlights_hi} से जुड़े आँकड़े सामने आए हैं, जो कंपनी के व्यवसाय और कार्य-परिमाण का अहम हिस्सा हैं।"
+        impact_line = f"इस फाइलिंग में {highlights_hi} से जुड़े आँकड़े दर्ज हैं, जो कंपनी के कारोबार और गतिविधि का महत्वपूर्ण हिस्सा हैं।"
     elif tag == "New Order":
         impact_line = "कंपनी को नया ऑर्डर या अनुबंध मिला है, जिससे आगे चलकर कंपनी की ऑर्डर बुक और राजस्व क्षमता को समर्थन मिल सकता है।"
+    elif "director" in lower_all or "appointment" in lower_all or "appointed" in lower_all:
+        impact_line = "यह घोषणा कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक/गवर्नेंस प्रक्रिया की आधिकारिक सूचना है।"
     elif "analyst" in lower_all or "investor" in lower_all or "meet" in lower_all:
-        impact_line = "यह अपडेट विश्लेषकों या निवेशकों के साथ होने वाली बैठक/चर्चा से जुड़ा है, जिसमें कारोबार से जुड़ी सामान्य जानकारी साझा की जाती है।"
+        impact_line = "यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ होने वाली बैठक/संवाद से जुड़ी है, जिसमें कारोबार से जुड़ी सामान्य जानकारी साझा की जाती है।"
     elif "dividend" in lower_all or "bonus" in lower_all or "split" in lower_all or "record date" in lower_all:
-        impact_line = "यह शेयरधारकों से जुड़ी कॉर्पोरेट कार्रवाई की सूचना है, इसलिए पात्रता और समय-सीमा से जुड़े नियमों पर ध्यान देना उपयोगी रहता है।"
+        impact_line = "यह शेयरधारकों से जुड़ी इक्विटी कॉर्पोरेट कार्रवाई की सूचना है, इसलिए पात्रता और निर्धारित समय-सीमा पर ध्यान देना उपयोगी रहता है।"
     elif "board meeting" in lower_all or "result" in lower_all or "financial" in lower_all:
-        impact_line = "यह फाइलिंग निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के महत्वपूर्ण नीतिगत फैसलों से जुड़ी है।"
+        impact_line = "यह अपडेट निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के महत्वपूर्ण नीतिगत फैसलों से संबंधित है।"
     else:
-        impact_line = "कंपनी ने एक्सचेंज नियमों के तहत यह आधिकारिक सूचना साझा की है, जिसकी पूरी पुष्टि आधिकारिक दस्तावेज़ से की जा सकती है।"
+        impact_line = "कंपनी ने सेबी (SEBI) के लिस्टिंग नियमों के तहत यह आधिकारिक इक्विटी फाइलिंग साझा की है, जिसकी विस्तृत पुष्टि आधिकारिक स्रोत से की जा सकती है।"
 
-    topic_line = f"मुख्य विषय: {subject_hi}।" if subject_hi else "यह एक आधिकारिक एक्सचेंज फाइलिंग है।"
-    time_line = f"जारी समय: {published_at}।" if published_at else ""
+    topic_line = f"मुख्य विषय: {subject_hi}।" if subject_hi else ""
 
     detail_paragraph = (
-        f"{company_en} ({trading_symbol}) से जुड़ी यह सूचना {body_hi} "
-        f"{topic_line} {impact_line} {time_line}"
+        f"इस कंपनी से जुड़ी यह सूचना {body_hi} "
+        f"{topic_line} {impact_line}"
     ).strip()
 
     detail_paragraph = re.sub(r"\s+", " ", detail_paragraph)
     return f"विस्तृत विवरण: {detail_paragraph}"
 
 
-def clean_key(company: str, title: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", f"{company[:20]}{title[:35]}".lower())
+def clean_key(company: str, title: str, desc: str = "") -> str:
+    """एक ही कंपनी की डुप्लिकेट या एक ही कोड वाली फ़ाइलिंग को रोकने के लिए मज़बूत की (key)।"""
+    norm_company = re.sub(r"[^a-z0-9]", "", (company or "").lower())
+    norm_title = re.sub(r"\([^)]*\)", "", (title or "").lower())
+    norm_desc = re.sub(r"\([^)]*\)", "", (desc or "").lower())
+    body_part = re.sub(r"[^a-z0-9]", "", f"{norm_title[:45]}{norm_desc[:50]}")
+    return f"{norm_company[:25]}|{body_part[:65]}"
 
 
 def is_within_24h_window(pub_date_raw: str) -> bool:
@@ -305,6 +333,16 @@ def is_within_24h_window(pub_date_raw: str) -> bool:
         return True
 
 
+def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
+    """केवल Equity स्टॉक्स को रखता है; Mutual Fund, Index, ETF, Debt/Bond आदि को बाहर करता है।"""
+    combined = f" {raw_title.lower()} {raw_desc.lower()} {company_en.lower()} "
+    if any(term in combined for term in NON_EQUITY_SKIP_TERMS):
+        return False
+    if re.search(r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|bond|ncd)\b", combined):
+        return False
+    return True
+
+
 def parse_rss_items(xml_bytes: bytes, exchange: str):
     parsed = []
     root = ET.fromstring(xml_bytes)
@@ -317,12 +355,10 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         if not raw_title or not is_within_24h_window(pub_date):
             continue
 
-        # म्यूचुअल फंड NAV / IDCW जैसी गैर-स्टॉक एंट्रीज़ को बाहर रखें
-        lower_check = f" {raw_title.lower()} {raw_desc.lower()} "
-        if any(mf in lower_check for mf in MUTUAL_FUND_SKIP_TERMS):
+        company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
+        if not is_equity_only(raw_title, raw_desc, company_en):
             continue
 
-        company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
         tag = classify_tag(raw_title, raw_desc)
 
         parsed.append({
@@ -344,6 +380,7 @@ def fetch_all_updates():
     start_ts = time.time()
     all_items = []
     seen_keys = set()
+    seen_companies = set()
 
     # 1. BSE कॉर्पोरेट फ़ीड
     for url in BSE_RSS_URLS:
@@ -351,9 +388,11 @@ def fetch_all_updates():
             resp = requests.get(url, headers=BASE_HEADERS, timeout=12)
             resp.raise_for_status()
             for entry in parse_rss_items(resp.content, "BSE"):
-                key = clean_key(entry["company"], entry["_raw_title"])
-                if key not in seen_keys:
+                key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
+                comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
+                if key not in seen_keys and comp_norm not in seen_companies:
                     seen_keys.add(key)
+                    seen_companies.add(comp_norm)
                     all_items.append(entry)
             print(f"BSE fetched: {url} (total so far: {len(all_items)})")
         except Exception as e:
@@ -372,9 +411,11 @@ def fetch_all_updates():
             resp = nse_session.get(url, timeout=12)
             resp.raise_for_status()
             for entry in parse_rss_items(resp.content, "NSE"):
-                key = clean_key(entry["company"], entry["_raw_title"])
-                if key not in seen_keys:
+                key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
+                comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
+                if key not in seen_keys and comp_norm not in seen_companies:
                     seen_keys.add(key)
+                    seen_companies.add(comp_norm)
                     all_items.append(entry)
             print(f"NSE fetched: {url} (total so far: {len(all_items)})")
         except Exception as e:
@@ -389,16 +430,14 @@ def fetch_all_updates():
         should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 90
         raw_t = item.pop("_raw_title")
         raw_d = item.pop("_raw_desc")
+        clean_t = re.sub(r"\s*\(\d+\)\s*", " ", raw_t).strip()
 
-        item["title"] = translate_en_to_hi(raw_t) if should_translate else raw_t
+        item["title"] = translate_en_to_hi(clean_t) if should_translate else clean_t
         item["summary"] = build_detailed_hindi_summary(
             raw_t,
             raw_d,
             item["tag"],
             should_translate,
-            company_en=item["company"],
-            trading_symbol=item["trading_symbol"],
-            published_at=item["published_at"],
         )
         item["id"] = idx
 
