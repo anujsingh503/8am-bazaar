@@ -45,9 +45,12 @@ NON_EQUITY_SKIP_TERMS = [
     "nav upload",
     "net asset value",
     "declaration of nav",
+    "mf nav",
+    "nav",
     "fixed maturity plan",
     "fmp",
     "mutual fund",
+    "floating interest fund",
     "floater fund",
     "index fund",
     "hybrid fund",
@@ -189,7 +192,6 @@ def translate_en_to_hi(text: str, retries: int = 2) -> str:
     snippet = cleaned[:1800]
 
     for attempt in range(retries + 1):
-        # 1. deep-translator प्रयास
         if _gt_translator is not None:
             try:
                 translated = _gt_translator.translate(snippet)
@@ -201,7 +203,6 @@ def translate_en_to_hi(text: str, retries: int = 2) -> str:
             except Exception:
                 pass
 
-        # 2. Google translate endpoint fallback
         try:
             url = (
                 "https://translate.googleapis.com/translate_a/single"
@@ -304,7 +305,7 @@ def build_detailed_hindi_summary(
     tag: str,
     should_translate: bool,
 ) -> str:
-    """केवल 'विस्तृत विवरण:' के भीतर पूर्ण हिंदी में 5-6 लाइन का साफ़ विवरण बनाता है (बिना किसी अंग्रेज़ी वाक्य के)।"""
+    """केवल 'विस्तृत विवरण:' के भीतर पूर्ण हिंदी में 5-6 लाइन का साफ़, बिना दोहराव वाला विवरण बनाता है।"""
     clean_title = clean_nse_raw_fields(title_en)
     clean_desc = clean_nse_raw_fields(desc_en)
 
@@ -318,74 +319,69 @@ def build_detailed_hindi_summary(
     body_hi = translate_en_to_hi(body_en[:1500]) if should_translate else ""
     highlights_hi = translate_en_to_hi(highlights_en) if (should_translate and highlights_en) else ""
 
-    # यदि अनुवाद उपलब्ध नहीं है तो विषय/प्रकार के अनुसार शुद्ध हिंदी में विवरण तैयार करें
     if not body_hi:
         lower_tmp = combined_en.lower()
         if "clarification" in lower_tmp:
             body_hi = (
-                "स्टॉक एक्सचेंज ने कंपनी से हालिया फाइलिंग या वित्तीय/कारोबारी विषय पर स्पष्टीकरण मांगा है "
-                "और कंपनी की प्रतिक्रिया से जुड़ी स्थिति से अवगत कराया है।"
+                "स्टॉक एक्सचेंज ने कंपनी से हालिया फाइलिंग या कारोबारी विषय पर स्पष्टीकरण मांगा है "
+                "और कंपनी के जवाब से जुड़ी स्थिति साझा की है"
             )
         elif tag == "New Order":
-            body_hi = (
-                "कंपनी ने स्टॉक एक्सचेंज को नए कार्य आदेश या व्यावसायिक अनुबंध से जुड़ी महत्वपूर्ण जानकारी साझा की है।"
-            )
+            body_hi = "कंपनी ने नए कार्य आदेश या व्यावसायिक अनुबंध से जुड़ी महत्वपूर्ण जानकारी एक्सचेंज को दी है"
         elif tag == "Results":
-            body_hi = (
-                "कंपनी ने वित्तीय नतीजों या बोर्ड बैठक से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज में दर्ज की है।"
-            )
+            body_hi = "कंपनी ने वित्तीय नतीजों या बोर्ड बैठक से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज में दर्ज की है"
         elif tag == "Corporate Action":
-            body_hi = (
-                "कंपनी ने शेयरधारकों से जुड़ी कॉर्पोरेट कार्रवाई की आधिकारिक सूचना एक्सचेंज को प्रस्तुत की है।"
-            )
+            body_hi = "कंपनी ने शेयरधारकों से जुड़ी कॉर्पोरेट कार्रवाई की आधिकारिक सूचना एक्सचेंज को प्रस्तुत की है"
         else:
-            body_hi = (
-                "कंपनी ने अपने कारोबार और नियामकीय अनुपालन से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज को दी है।"
-            )
+            body_hi = "कंपनी ने अपने कारोबार और नियामकीय अनुपालन से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज को दी है"
 
+    # दोहराव से बचने के लिए अलग-अलग पहलू (राशि/आँकड़े, नियामकीय संदर्भ, और निवेशक सावधानी)
     lower_all = combined_en.lower()
     if highlights_hi:
-        impact_line = (
-            f"इस फाइलिंग में {highlights_hi} से जुड़े आँकड़े सामने आए हैं, जो कंपनी के व्यवसाय, "
-            f"कारोबारी पैमाने और संभावित व्यावसायिक प्रभाव को समझने के लिए महत्वपूर्ण हैं।"
-        )
-    elif tag == "New Order":
-        impact_line = (
-            "कंपनी को नया ऑर्डर या कार्य अनुबंध प्राप्त हुआ है, जिससे आगे चलकर कंपनी की ऑर्डर बुक, "
-            "निष्पादन गति और आगामी राजस्व क्षमता को समर्थन मिल सकता है।"
+        context_line = (
+            f"इस घोषणा में {highlights_hi} से जुड़े आँकड़े भी शामिल हैं, जिनसे परियोजना या कारोबार के "
+            f"आकार और संभावित व्यावसायिक महत्व का अंदाज़ा लगाया जा सकता है।"
         )
     elif "director" in lower_all or "appointment" in lower_all or "appointed" in lower_all:
-        impact_line = (
-            "यह घोषणा कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक एवं कॉर्पोरेट गवर्नेंस प्रक्रिया की "
-            "आधिकारिक सूचना है, जिसका उद्देश्य निवेशकों को नेतृत्व बदलाव से अवगत कराना है।"
+        context_line = (
+            "यह कदम कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक एवं गवर्नेंस प्रक्रिया का हिस्सा है, "
+            "जिसका उद्देश्य नेतृत्व संरचना से जुड़े बदलावों की पारदर्शी जानकारी साझा करना है।"
         )
     elif "analyst" in lower_all or "investor" in lower_all or "meet" in lower_all:
-        impact_line = (
-            "यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ होने वाली बैठक या संवाद से जुड़ी है, "
-            "जिसमें कंपनी की कारोबार रणनीति और सामान्य अपडेट्स साझा किए जाते हैं।"
+        context_line = (
+            "यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ प्रस्तावित बैठक या संवाद से जुड़ी है, "
+            "जिसमें कंपनी के कारोबार और सामान्य अपडेट्स पर चर्चा होती है।"
         )
     elif "dividend" in lower_all or "bonus" in lower_all or "split" in lower_all or "record date" in lower_all:
-        impact_line = (
-            "यह शेयरधारकों से जुड़ी इक्विटी कॉर्पोरेट कार्रवाई की महत्वपूर्ण सूचना है, इसलिए पात्रता की शर्तों "
+        context_line = (
+            "यह शेयरधारकों से जुड़ी इक्विटी कॉर्पोरेट कार्रवाई की सूचना है, इसलिए पात्रता की शर्तों "
             "और निर्धारित समय-सीमा का ध्यान रखना निवेशकों के लिए उपयोगी रहता है।"
         )
     elif "board meeting" in lower_all or "result" in lower_all or "financial" in lower_all:
-        impact_line = (
-            "यह अपडेट निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के प्रमुख नीतिगत फैसलों से जुड़ा है, "
-            "जो कंपनी के वित्तीय प्रदर्शन और आगे की दिशा को दर्शाता है।"
+        context_line = (
+            "यह अपडेट निदेशक मंडल की बैठक, वित्तीय परिणामों या प्रमुख नीतिगत फैसलों से जुड़ा है, "
+            "जो कंपनी के वित्तीय प्रदर्शन और आगामी योजनाओं को समझने में मदद करता है।"
         )
     else:
-        impact_line = (
-            "कंपनी ने सेबी (SEBI) के लिस्टिंग नियमों के तहत यह आधिकारिक इक्विटी फाइलिंग स्टॉक एक्सचेंज को साझा की है, "
-            "जिसकी विस्तृत शर्तें और आधिकारिक पुष्टि संबंधित एक्सचेंज दस्तावेज़ से देखी जा सकती हैं।"
+        context_line = (
+            "यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए "
+            "प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है।"
         )
 
-    closing_line = (
-        "निवेश या ट्रेडिंग से जुड़ा कोई भी निर्णय लेने से पहले संबंधित कंपनी की पूरी फाइलिंग और अपने वित्तीय सलाहकार "
-        "की राय अवश्य जांचें।"
+    action_line = (
+        "विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध "
+        "मूल फाइलिंग या दस्तावेज़ को अवश्य देखें।"
     )
 
-    detail_paragraph = f"इस कंपनी से जुड़ी यह सूचना {body_hi}। {impact_line} {closing_line}"
+    closing_line = (
+        "निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और "
+        "अपने वित्तीय सलाहकार की सलाह अवश्य लें।"
+    )
+
+    detail_paragraph = (
+        f"इस कंपनी से जुड़ी यह सूचना {body_hi}। "
+        f"{context_line} {action_line} {closing_line}"
+    )
     detail_paragraph = re.sub(r"\.\.+", ".", detail_paragraph)
     detail_paragraph = re.sub(r"\s+", " ", detail_paragraph).strip()
     return f"विस्तृत विवरण: {detail_paragraph}"
@@ -417,10 +413,17 @@ def is_within_24h_window(pub_date_raw: str) -> bool:
 
 def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
     """केवल Equity स्टॉक्स को रखता है; Mutual Fund, NAV, FMP, Index, ETF, Debt/Bond आदि को बाहर करता है।"""
-    combined = f" {clean_text(raw_title).lower()} {clean_text(raw_desc).lower()} {clean_text(company_en).lower()} "
+    combined = (
+        f" {clean_text(raw_title).lower()} "
+        f"{clean_text(raw_desc).lower()} "
+        f"{clean_text(company_en).lower()} "
+    )
     if any(term in combined for term in NON_EQUITY_SKIP_TERMS):
         return False
-    if re.search(r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|bond|ncd|mf\s*-)\b", combined):
+    if re.search(
+        r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|floating\s*interest|fund|bond|ncd|mf\s*-|nav)\b",
+        combined,
+    ):
         return False
     return True
 
