@@ -1,3 +1,4 @@
+import html
 import json
 import os
 import re
@@ -13,9 +14,9 @@ IST = timezone(timedelta(hours=5, minutes=30))
 now_ist = datetime.now(IST)
 window_start_ist = now_ist - timedelta(hours=24)
 
-# Workflow को तेज़ रखने के लिए अनुवाद सीमा
-MAX_TRANSLATE_ITEMS = 80
-MAX_TOTAL_ITEMS = 350
+# सभी चुने गए आइटम्स का हिंदी अनुवाद सुनिश्चित करने के लिए सीमा बढ़ाई गई
+MAX_TRANSLATE_ITEMS = 250
+MAX_TOTAL_ITEMS = 250
 
 BSE_RSS_URLS = [
     "https://www.bseindia.com/data/xml/announcements.xml",
@@ -34,14 +35,19 @@ BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# केवल Equity रखना है — Index, Mutual Fund, ETF, Debt/Bond/NCD/CP/Fund को बाहर रखें
+# केवल Equity रखना है — Mutual Fund, NAV, FMP, Index, ETF, Debt/Bond/NCD/CP/Fund को बाहर रखें
 NON_EQUITY_SKIP_TERMS = [
     "nav upload",
+    "net asset value",
+    "declaration of nav",
+    "fixed maturity plan",
+    "fmp",
     "mutual fund",
     "floater fund",
     "index fund",
     "hybrid fund",
     "arbitrage fund",
+    "long-short fund",
     "elss",
     "idcw",
     "expense ratio",
@@ -67,6 +73,7 @@ NON_EQUITY_SKIP_TERMS = [
     "coupon",
     "amc",
     "asset management company",
+    "asset management",
 ]
 
 # गैर-ऑर्डर शब्द — इन पर 'New Order' टैग नहीं लगेगा
@@ -152,7 +159,8 @@ _http_session.headers.update({"User-Agent": BASE_HEADERS["User-Agent"]})
 
 
 def clean_text(raw: str) -> str:
-    no_tags = re.sub(r"<[^>]+>", " ", raw or "")
+    decoded = html.unescape(raw or "")
+    no_tags = re.sub(r"<[^>]+>", " ", decoded)
     return re.sub(r"\s+", " ", no_tags).strip()
 
 
@@ -249,6 +257,18 @@ def extract_highlights_en(text: str) -> str:
     return ", ".join(dict.fromkeys(a.strip() for a in amounts[:5]))
 
 
+def clean_nse_raw_fields(raw_str: str) -> str:
+    """NSE फीड के |SUBJECT:, Start Date, Close Date जैसे कच्चे लेबल को साफ़ करता है।"""
+    text = clean_text(raw_str)
+    text = re.sub(r"\|?\s*SUBJECT\s*:\s*", " — विषय: ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bStart\s*Date\s*:\s*[^|]+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bClose\s*Date\s*:\s*[^|]+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bRecord\s*Date\s*:\s*[^|]+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*\|\s*", " ", text)
+    text = re.sub(r"\s*\(\d+\)\s*", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def build_detailed_hindi_summary(
     title_en: str,
     desc_en: str,
@@ -256,56 +276,72 @@ def build_detailed_hindi_summary(
     should_translate: bool,
 ) -> str:
     """केवल 'विस्तृत विवरण:' के भीतर 'इस कंपनी से जुड़ी यह सूचना...' के साथ 5-6 लाइन का साफ़ हिंदी विवरण बनाता है।"""
-    clean_title = re.sub(r"\s*\(\d+\)\s*", " ", clean_text(title_en)).strip()
-    clean_desc = re.sub(r"\s*\(\d+\)\s*", " ", clean_text(desc_en)).strip()
+    clean_title = clean_nse_raw_fields(title_en)
+    clean_desc = clean_nse_raw_fields(desc_en)
 
-    subject_en = ""
-    if "|Subject:" in clean_desc:
-        body_en, subject_en = [p.strip() for p in clean_desc.split("|Subject:", 1)]
-    elif "Subject:" in clean_desc:
-        body_en, subject_en = [p.strip() for p in clean_desc.split("Subject:", 1)]
-    else:
-        body_en = clean_desc if clean_desc else clean_title
-
+    body_en = clean_desc if clean_desc else clean_title
     if not body_en or body_en.lower() == clean_title.lower():
         body_en = clean_title
 
-    combined_en = f"{clean_title}. {body_en} {subject_en}".strip()
+    combined_en = f"{clean_title}. {body_en}".strip()
     highlights_en = extract_highlights_en(combined_en)
 
     if should_translate:
         body_hi = translate_en_to_hi(body_en[:1500])
-        subject_hi = translate_en_to_hi(subject_en[:400]) if subject_en else ""
         highlights_hi = translate_en_to_hi(highlights_en) if highlights_en else ""
     else:
         body_hi = body_en[:1500]
-        subject_hi = subject_en[:400]
         highlights_hi = highlights_en
+
+    # यदि अनुवाद किसी कारण से अधूरा या अंग्रेजी में रह जाए तो दोबारा प्रयास करें
+    if should_translate and not re.search(r"[\u0900-\u097f]", body_hi):
+        body_hi = translate_en_to_hi(body_en[:1200])
 
     lower_all = combined_en.lower()
     if highlights_hi:
-        impact_line = f"इस फाइलिंग में {highlights_hi} से जुड़े आँकड़े दर्ज हैं, जो कंपनी के कारोबार और गतिविधि का महत्वपूर्ण हिस्सा हैं।"
+        impact_line = (
+            f"इस फाइलिंग में {highlights_hi} से जुड़े आँकड़े सामने आए हैं, जो कंपनी के व्यवसाय, "
+            f"कारोबारी पैमाने और संभावित व्यावसायिक प्रभाव को समझने के लिए महत्वपूर्ण हैं।"
+        )
     elif tag == "New Order":
-        impact_line = "कंपनी को नया ऑर्डर या अनुबंध मिला है, जिससे आगे चलकर कंपनी की ऑर्डर बुक और राजस्व क्षमता को समर्थन मिल सकता है।"
+        impact_line = (
+            "कंपनी को नया ऑर्डर या कार्य अनुबंध प्राप्त हुआ है, जिससे आगे चलकर कंपनी की ऑर्डर बुक, "
+            "निष्पादन गति और आगामी राजस्व क्षमता को समर्थन मिल सकता है।"
+        )
     elif "director" in lower_all or "appointment" in lower_all or "appointed" in lower_all:
-        impact_line = "यह घोषणा कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक/गवर्नेंस प्रक्रिया की आधिकारिक सूचना है।"
+        impact_line = (
+            "यह घोषणा कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक एवं कॉर्पोरेट गवर्नेंस प्रक्रिया की "
+            "आधिकारिक सूचना है, जिसका उद्देश्य निवेशकों को नेतृत्व बदलाव से अवगत कराना है।"
+        )
     elif "analyst" in lower_all or "investor" in lower_all or "meet" in lower_all:
-        impact_line = "यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ होने वाली बैठक/संवाद से जुड़ी है, जिसमें कारोबार से जुड़ी सामान्य जानकारी साझा की जाती है।"
+        impact_line = (
+            "यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ होने वाली बैठक या संवाद से जुड़ी है, "
+            "जिसमें कंपनी की कारोबार रणनीति और सामान्य अपडेट्स साझा किए जाते हैं।"
+        )
     elif "dividend" in lower_all or "bonus" in lower_all or "split" in lower_all or "record date" in lower_all:
-        impact_line = "यह शेयरधारकों से जुड़ी इक्विटी कॉर्पोरेट कार्रवाई की सूचना है, इसलिए पात्रता और निर्धारित समय-सीमा पर ध्यान देना उपयोगी रहता है।"
+        impact_line = (
+            "यह शेयरधारकों से जुड़ी इक्विटी कॉर्पोरेट कार्रवाई की महत्वपूर्ण सूचना है, इसलिए पात्रता की शर्तों "
+            "और निर्धारित समय-सीमा का ध्यान रखना निवेशकों के लिए उपयोगी रहता है।"
+        )
     elif "board meeting" in lower_all or "result" in lower_all or "financial" in lower_all:
-        impact_line = "यह अपडेट निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के महत्वपूर्ण नीतिगत फैसलों से संबंधित है।"
+        impact_line = (
+            "यह अपडेट निदेशक मंडल (Board) की बैठक, वित्तीय नतीजों या कंपनी के प्रमुख नीतिगत फैसलों से जुड़ा है, "
+            "जो कंपनी के वित्तीय प्रदर्शन और आगे की दिशा को दर्शाता है।"
+        )
     else:
-        impact_line = "कंपनी ने सेबी (SEBI) के लिस्टिंग नियमों के तहत यह आधिकारिक इक्विटी फाइलिंग साझा की है, जिसकी विस्तृत पुष्टि आधिकारिक स्रोत से की जा सकती है।"
+        impact_line = (
+            "कंपनी ने सेबी (SEBI) के लिस्टिंग नियमों के तहत यह आधिकारिक इक्विटी फाइलिंग स्टॉक एक्सचेंज को साझा की है, "
+            "जिसकी विस्तृत शर्तें और आधिकारिक पुष्टि संबंधित एक्सचेंज दस्तावेज़ से देखी जा सकती हैं।"
+        )
 
-    topic_line = f"मुख्य विषय: {subject_hi}।" if subject_hi else ""
+    closing_line = (
+        "निवेश या ट्रेडिंग से जुड़ा कोई भी निर्णय लेने से पहले संबंधित कंपनी की पूरी फाइलिंग और अपने वित्तीय सलाहकार "
+        "की राय अवश्य जांचें।"
+    )
 
-    detail_paragraph = (
-        f"इस कंपनी से जुड़ी यह सूचना {body_hi} "
-        f"{topic_line} {impact_line}"
-    ).strip()
-
-    detail_paragraph = re.sub(r"\s+", " ", detail_paragraph)
+    detail_paragraph = f"इस कंपनी से जुड़ी यह सूचना {body_hi}। {impact_line} {closing_line}"
+    detail_paragraph = re.sub(r"\.\.+", ".", detail_paragraph)
+    detail_paragraph = re.sub(r"\s+", " ", detail_paragraph).strip()
     return f"विस्तृत विवरण: {detail_paragraph}"
 
 
@@ -334,11 +370,11 @@ def is_within_24h_window(pub_date_raw: str) -> bool:
 
 
 def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
-    """केवल Equity स्टॉक्स को रखता है; Mutual Fund, Index, ETF, Debt/Bond आदि को बाहर करता है।"""
-    combined = f" {raw_title.lower()} {raw_desc.lower()} {company_en.lower()} "
+    """केवल Equity स्टॉक्स को रखता है; Mutual Fund, NAV, FMP, Index, ETF, Debt/Bond आदि को बाहर करता है।"""
+    combined = f" {clean_text(raw_title).lower()} {clean_text(raw_desc).lower()} {clean_text(company_en).lower()} "
     if any(term in combined for term in NON_EQUITY_SKIP_TERMS):
         return False
-    if re.search(r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|bond|ncd)\b", combined):
+    if re.search(r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|bond|ncd|mf\s*-)\b", combined):
         return False
     return True
 
@@ -400,15 +436,21 @@ def fetch_all_updates():
 
     # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड
     nse_session = requests.Session()
-    nse_session.headers.update(BASE_HEADERS)
+    nse_headers = {
+        **BASE_HEADERS,
+        "Referer": "https://www.nseindia.com/",
+        "Origin": "https://www.nseindia.com",
+    }
+    nse_session.headers.update(nse_headers)
     try:
-        nse_session.get("https://www.nseindia.com", timeout=8)
+        nse_session.get("https://www.nseindia.com", timeout=10)
+        time.sleep(1)
     except Exception as e:
         print(f"NSE cookie warning: {e}")
 
     for url in NSE_RSS_URLS:
         try:
-            resp = nse_session.get(url, timeout=12)
+            resp = nse_session.get(url, headers=nse_headers, timeout=15)
             resp.raise_for_status()
             for entry in parse_rss_items(resp.content, "NSE"):
                 key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
@@ -427,10 +469,10 @@ def fetch_all_updates():
 
     print(f"Translating top {min(len(selected), MAX_TRANSLATE_ITEMS)} of {len(selected)} items to Hindi...")
     for idx, item in enumerate(selected, start=1):
-        should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 90
+        should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 240
         raw_t = item.pop("_raw_title")
         raw_d = item.pop("_raw_desc")
-        clean_t = re.sub(r"\s*\(\d+\)\s*", " ", raw_t).strip()
+        clean_t = clean_nse_raw_fields(raw_t)
 
         item["title"] = translate_en_to_hi(clean_t) if should_translate else clean_t
         item["summary"] = build_detailed_hindi_summary(
@@ -441,7 +483,7 @@ def fetch_all_updates():
         )
         item["id"] = idx
 
-        if idx % 20 == 0 or idx == len(selected):
+        if idx % 25 == 0 or idx == len(selected):
             print(f"Processed {idx}/{len(selected)} items in {round(time.time() - start_ts, 1)}s")
 
     return selected
