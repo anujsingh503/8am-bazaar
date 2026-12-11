@@ -480,34 +480,44 @@ def fetch_all_updates():
         except Exception as e:
             print(f"BSE fetch warning ({url}): {e}")
 
-    # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड
+    # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड (रिट्री व स्पष्ट लॉग के साथ)
     nse_session = requests.Session()
     nse_headers = {
         **BASE_HEADERS,
         "Referer": "https://www.nseindia.com/",
         "Origin": "https://www.nseindia.com",
+        "Cache-Control": "no-cache",
     }
     nse_session.headers.update(nse_headers)
     try:
         nse_session.get("https://www.nseindia.com", timeout=10)
-        time.sleep(1)
+        time.sleep(1.5)
     except Exception as e:
         print(f"NSE cookie warning: {e}")
 
     for url in NSE_RSS_URLS:
-        try:
-            resp = nse_session.get(url, headers=nse_headers, timeout=15)
-            resp.raise_for_status()
-            for entry in parse_rss_items(resp.content, "NSE"):
-                key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
-                comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
-                if key not in seen_keys and comp_norm not in seen_companies:
-                    seen_keys.add(key)
-                    seen_companies.add(comp_norm)
-                    all_items.append(entry)
-            print(f"NSE fetched: {url} (total so far: {len(all_items)})")
-        except Exception as e:
-            print(f"NSE fetch warning ({url}): {e}")
+        fetched_ok = False
+        for attempt in range(2):
+            try:
+                resp = nse_session.get(url, headers=nse_headers, timeout=15)
+                resp.raise_for_status()
+                nse_entries = parse_rss_items(resp.content, "NSE")
+                print(f"NSE parsed from {url} (attempt {attempt + 1}): {len(nse_entries)} equity items")
+                for entry in nse_entries:
+                    key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
+                    comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
+                    if key not in seen_keys and comp_norm not in seen_companies:
+                        seen_keys.add(key)
+                        seen_companies.add(comp_norm)
+                        all_items.append(entry)
+                print(f"NSE fetched: {url} (total so far: {len(all_items)})")
+                fetched_ok = True
+                break
+            except Exception as e:
+                print(f"NSE fetch warning ({url}, attempt {attempt + 1}): {e}")
+                time.sleep(1.5)
+        if not fetched_ok:
+            print(f"NSE feed unavailable in this run: {url}")
 
     # नए ऑर्डर्स को प्राथमिकता (ऊपर) दिखाने के लिए सॉर्ट करें
     all_items.sort(key=lambda x: 0 if x["tag"] == "New Order" else 1)
