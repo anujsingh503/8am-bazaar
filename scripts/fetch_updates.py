@@ -335,7 +335,6 @@ def build_detailed_hindi_summary(
         else:
             body_hi = "कंपनी ने अपने कारोबार और नियामकीय अनुपालन से जुड़ी आधिकारिक सूचना स्टॉक एक्सचेंज को दी है"
 
-    # दोहराव से बचने के लिए अलग-अलग पहलू (राशि/आँकड़े, नियामकीय संदर्भ, और निवेशक सावधानी)
     lower_all = combined_en.lower()
     if highlights_hi:
         context_line = (
@@ -396,19 +395,79 @@ def clean_key(company: str, title: str, desc: str = "") -> str:
     return f"{norm_company[:25]}|{body_part[:65]}"
 
 
-def is_within_24h_window(pub_date_raw: str) -> bool:
-    """पिछले 24 घंटों के भीतर के अपडेट्स फ़िल्टर करता है।"""
+def parse_exchange_datetime_ist(pub_date_raw: str):
+    """
+    RFC 2822 (pubDate), DD-MMM-YYYY HH:MM:SS, DD Mon YYYY तथा अन्य फ़ॉर्मैट्स को
+    IST (Asia/Kolkata) aware datetime में बदलता है। खाली या अमान्य होने पर None लौटाता है।
+    """
     if not pub_date_raw:
-        return True
+        return None
+
+    text = " ".join(str(pub_date_raw).strip().split())
+    if not text:
+        return None
+
+    # 1. RFC 2822 / RSS pubDate (जैसे 'Sat, 12 Dec 2026 05:53:46 GMT' या '+0530')
     try:
-        dt = parsedate_to_datetime(pub_date_raw)
+        dt = parsedate_to_datetime(text)
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=IST)
+            return dt.astimezone(IST)
+    except Exception:
+        pass
+
+    # 2. ISO फ़ॉर्मैट (जैसे '2026-12-12T11:30:00+05:30' या '2026-12-12 11:30:00')
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=IST)
-        else:
-            dt = dt.astimezone(IST)
-        return window_start_ist <= dt <= now_ist
+        return dt.astimezone(IST)
     except Exception:
-        return True
+        pass
+
+    # 3. Exchange फ़ॉर्मैट्स (DD-MMM-YYYY HH:MM:SS, DD Mon YYYY आदि)
+    cleaned = text
+    for suffix in (" IST", " ist", " UTC", " utc"):
+        if cleaned.endswith(suffix):
+            cleaned = cleaned[: -len(suffix)].strip()
+            break
+
+    formats = (
+        "%d-%b-%Y %H:%M:%S",      # 03-Nov-2026 10:29:23
+        "%d-%b-%Y %H:%M",          # 03-Nov-2026 10:29
+        "%d-%b-%Y",                # 03-Nov-2026
+        "%d %b %Y %H:%M:%S",       # 12 Dec 2026 08:00:00
+        "%d %b %Y %H:%M",          # 12 Dec 2026 08:00
+        "%d %b %Y",                # 12 Dec 2026
+        "%d %B %Y",                # 12 December 2026
+        "%d-%B-%Y %H:%M:%S",       # 12-December-2026 08:00:00
+        "%d-%B-%Y",                # 12-December-2026
+        "%d/%m/%Y %H:%M:%S",       # 12/12/2026 08:00:00
+        "%d/%m/%Y %H:%M",          # 12/12/2026 08:00
+        "%d/%m/%Y",                # 12/12/2026
+    )
+
+    for fmt in formats:
+        try:
+            naive_dt = datetime.strptime(cleaned, fmt)
+            return naive_dt.replace(tzinfo=IST)
+        except ValueError:
+            continue
+
+    return None
+
+
+def is_within_24h_window(pub_date_raw: str) -> bool:
+    """
+    केवल उन फ़ाइलिंग्स को True लौटाता है जिनकी IST datetime पिछले 24 घंटों
+    (window_start_ist <= dt <= now_ist) के भीतर आती है।
+    खाली या अपार्सेबल तारीख पर हमेशा False लौटाता है।
+    """
+    dt_ist = parse_exchange_datetime_ist(pub_date_raw)
+    if dt_ist is None:
+        return False
+    return window_start_ist <= dt_ist <= now_ist
 
 
 def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
@@ -435,10 +494,17 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
         raw_title = clean_text(item.findtext("title") or "")
         link = (item.findtext("link") or "").strip()
         raw_desc = clean_text(item.findtext("description") or "")
-        pub_date = (item.findtext("pubDate") or now_ist.strftime("%d %b %Y, %I:%M %p IST")).strip()
+        raw_pub_date = (item.findtext("pubDate") or "").strip()
 
-        if not raw_title or not is_within_24h_window(pub_date):
+        if not raw_title or not is_within_24h_window(raw_pub_date):
             continue
+
+        parsed_dt_ist = parse_exchange_datetime_ist(raw_pub_date)
+        formatted_pub_date = (
+            parsed_dt_ist.strftime("%d %b %Y, %I:%M %p IST")
+            if parsed_dt_ist is not None
+            else raw_pub_date
+        )
 
         company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
         if not is_equity_only(raw_title, raw_desc, company_en):
@@ -455,7 +521,7 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
             "title": raw_title,
             "summary": raw_desc if raw_desc else raw_title,
             "tag": tag,
-            "published_at": pub_date,
+            "published_at": formatted_pub_date,
             "source_url": link,
         })
     return parsed
