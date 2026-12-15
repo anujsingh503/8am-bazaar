@@ -16,8 +16,8 @@ except Exception:
 
 # भारतीय समय (IST)
 IST = timezone(timedelta(hours=5, minutes=30))
-now_ist = datetime.now(IST)
-window_start_ist = now_ist - timedelta(hours=24)
+WINDOW_HOURS = 24
+UPDATES_PATH = os.path.join("data", "updates.json")
 
 # सभी चुने गए आइटम्स का हिंदी अनुवाद सुनिश्चित करने की सीमा
 MAX_TRANSLATE_ITEMS = 250
@@ -41,14 +41,12 @@ BASE_HEADERS = {
 }
 
 # केवल Equity रखना है — Mutual Fund, NAV, FMP, Index, ETF, Debt/Bond/NCD/CP/Fund को बाहर रखें
-NON_EQUITY_SKIP_TERMS = [
+NON_EQUITY_PHRASES = [
     "nav upload",
     "net asset value",
     "declaration of nav",
     "mf nav",
-    "nav",
     "fixed maturity plan",
-    "fmp",
     "mutual fund",
     "floating interest fund",
     "floater fund",
@@ -62,27 +60,24 @@ NON_EQUITY_SKIP_TERMS = [
     "current expense ratio",
     "scheme information document",
     "statement of additional information",
-    "etf",
     "exchange traded fund",
-    "nifty",
-    "sensex",
     "bank nifty",
     "finnifty",
     "midcap select",
-    "index",
-    "reit",
-    "invit",
     "debenture",
     "non-convertible",
-    "ncd",
     "commercial paper",
     "redemption",
     "interest payment",
     "coupon",
-    "amc",
     "asset management company",
     "asset management",
 ]
+
+NON_EQUITY_WORD_REGEX = re.compile(
+    r"\b(nav|fmp|etf|nifty|sensex|reit|invit|ncd|sgb|amc|index|fund|bond)\b",
+    flags=re.IGNORECASE,
+)
 
 # गैर-ऑर्डर शब्द — इन पर 'New Order' टैग नहीं लगेगा
 NON_ORDER_TERMS = [
@@ -165,6 +160,10 @@ _translation_cache = {}
 _http_session = requests.Session()
 _http_session.headers.update({"User-Agent": BASE_HEADERS["User-Agent"]})
 _gt_translator = GoogleTranslator(source="en", target="hi") if GoogleTranslator else None
+
+
+def get_now_ist() -> datetime:
+    return datetime.now(IST)
 
 
 def clean_text(raw: str) -> str:
@@ -386,13 +385,15 @@ def build_detailed_hindi_summary(
     return f"विस्तृत विवरण: {detail_paragraph}"
 
 
-def clean_key(company: str, title: str, desc: str = "") -> str:
-    """एक ही कंपनी की डुप्लिकेट या एक ही कोड वाली फ़ाइलिंग को रोकने के लिए मज़बूत की (key)।"""
+def clean_key(exchange: str, company: str, title: str, desc: str = "", published_at: str = "") -> str:
+    """एक ही फ़ाइलिंग के डुप्लिकेट को रोकने के लिए की (key); एक ही कंपनी के अलग-अलग अपडेट्स को सुरक्षित रखता है।"""
+    norm_exch = re.sub(r"[^a-z0-9]", "", (exchange or "").lower())
     norm_company = re.sub(r"[^a-z0-9]", "", (company or "").lower())
     norm_title = re.sub(r"\([^)]*\)", "", (title or "").lower())
     norm_desc = re.sub(r"\([^)]*\)", "", (desc or "").lower())
-    body_part = re.sub(r"[^a-z0-9]", "", f"{norm_title[:45]}{norm_desc[:50]}")
-    return f"{norm_company[:25]}|{body_part[:65]}"
+    norm_pub = re.sub(r"[^a-z0-9]", "", (published_at or "").lower())
+    body_part = re.sub(r"[^a-z0-9]", "", f"{norm_title[:55]}{norm_desc[:60]}{norm_pub[:24]}")
+    return f"{norm_exch[:6]}|{norm_company[:25]}|{body_part[:85]}"
 
 
 def parse_exchange_datetime_ist(pub_date_raw: str):
@@ -407,7 +408,6 @@ def parse_exchange_datetime_ist(pub_date_raw: str):
     if not text:
         return None
 
-    # 1. RFC 2822 / RSS pubDate (जैसे 'Sat, 12 Dec 2026 05:53:46 GMT' या '+0530')
     try:
         dt = parsedate_to_datetime(text)
         if dt is not None:
@@ -417,7 +417,6 @@ def parse_exchange_datetime_ist(pub_date_raw: str):
     except Exception:
         pass
 
-    # 2. ISO फ़ॉर्मैट (जैसे '2026-12-12T11:30:00+05:30' या '2026-12-12 11:30:00')
     try:
         dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
         if dt.tzinfo is None:
@@ -426,7 +425,6 @@ def parse_exchange_datetime_ist(pub_date_raw: str):
     except Exception:
         pass
 
-    # 3. Exchange फ़ॉर्मैट्स (DD-MMM-YYYY HH:MM:SS, DD Mon YYYY आदि)
     cleaned = text
     for suffix in (" IST", " ist", " UTC", " utc"):
         if cleaned.endswith(suffix):
@@ -434,18 +432,19 @@ def parse_exchange_datetime_ist(pub_date_raw: str):
             break
 
     formats = (
-        "%d-%b-%Y %H:%M:%S",      # 03-Nov-2026 10:29:23
-        "%d-%b-%Y %H:%M",          # 03-Nov-2026 10:29
-        "%d-%b-%Y",                # 03-Nov-2026
-        "%d %b %Y %H:%M:%S",       # 12 Dec 2026 08:00:00
-        "%d %b %Y %H:%M",          # 12 Dec 2026 08:00
-        "%d %b %Y",                # 12 Dec 2026
-        "%d %B %Y",                # 12 December 2026
-        "%d-%B-%Y %H:%M:%S",       # 12-December-2026 08:00:00
-        "%d-%B-%Y",                # 12-December-2026
-        "%d/%m/%Y %H:%M:%S",       # 12/12/2026 08:00:00
-        "%d/%m/%Y %H:%M",          # 12/12/2026 08:00
-        "%d/%m/%Y",                # 12/12/2026
+        "%d-%b-%Y %H:%M:%S",
+        "%d-%b-%Y %H:%M",
+        "%d-%b-%Y",
+        "%d %b %Y %H:%M:%S",
+        "%d %b %Y %H:%M",
+        "%d %b %Y",
+        "%d %B %Y",
+        "%d-%B-%Y %H:%M:%S",
+        "%d-%B-%Y",
+        "%d/%m/%Y %H:%M:%S",
+        "%d/%m/%Y %H:%M",
+        "%d/%m/%Y",
+        "%d %b %Y, %I:%M %p",
     )
 
     for fmt in formats:
@@ -458,16 +457,10 @@ def parse_exchange_datetime_ist(pub_date_raw: str):
     return None
 
 
-def is_within_24h_window(pub_date_raw: str) -> bool:
-    """
-    केवल उन फ़ाइलिंग्स को True लौटाता है जिनकी IST datetime पिछले 24 घंटों
-    (window_start_ist <= dt <= now_ist) के भीतर आती है।
-    खाली या अपार्सेबल तारीख पर हमेशा False लौटाता है।
-    """
-    dt_ist = parse_exchange_datetime_ist(pub_date_raw)
+def is_within_24h_window(dt_ist: datetime | None, window_start: datetime, now_dt: datetime) -> bool:
     if dt_ist is None:
         return False
-    return window_start_ist <= dt_ist <= now_ist
+    return window_start <= dt_ist <= now_dt
 
 
 def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
@@ -479,37 +472,72 @@ def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
     )
     if any(term in combined for term in NON_EQUITY_SKIP_TERMS):
         return False
-    if re.search(
-        r"\b(nifty|sensex|etf|mutual\s*fund|index\s*fund|floating\s*interest|fund|bond|ncd|mf\s*-|nav)\b",
-        combined,
-    ):
+    if NON_EQUITY_WORD_REGEX.search(combined):
         return False
     return True
 
 
-def parse_rss_items(xml_bytes: bytes, exchange: str):
+def fetch_xml_safe(url: str, session: requests.Session, headers: dict, label: str, attempts: int = 3) -> bytes | None:
+    """खाली या HTML रिस्पॉन्स तथा अस्थायी नेटवर्क एरर को सुरक्षित रूप से संभालता है।"""
+    for attempt in range(1, attempts + 1):
+        try:
+            resp = session.get(url, headers=headers, timeout=15)
+            resp.raise_for_status()
+            content = resp.content or b""
+            stripped_str = content.decode("utf-8", errors="ignore").lstrip()
+
+            if not stripped_str:
+                print(f"[{label}] Empty response (attempt {attempt}/{attempts}) for {url}")
+            elif stripped_str.startswith("<!DOCTYPE html") or stripped_str.lower().startswith("<html"):
+                print(f"[{label}] HTML/non-XML response (attempt {attempt}/{attempts}) for {url}: {stripped_str[:100]!r}")
+            else:
+                cleaned_str = re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", stripped_str)
+                cleaned_str = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", cleaned_str)
+                ET.fromstring(cleaned_str.encode("utf-8"))
+                return cleaned_str.encode("utf-8")
+        except ET.ParseError as exc:
+            print(f"[{label}] XML parse error (attempt {attempt}/{attempts}) for {url}: {exc}")
+        except Exception as exc:
+            print(f"[{label}] Request warning (attempt {attempt}/{attempts}) for {url}: {exc}")
+
+        if attempt < attempts:
+            time.sleep(1.2 * attempt)
+
+    return None
+
+
+def parse_rss_items(xml_bytes: bytes, exchange: str, window_start: datetime, now_dt: datetime):
     parsed = []
+    skipped_non_equity = 0
+    skipped_window_or_date = 0
+
     root = ET.fromstring(xml_bytes)
-    for item in root.findall(".//item"):
+    raw_items = root.findall(".//item")
+
+    for item in raw_items:
         raw_title = clean_text(item.findtext("title") or "")
         link = (item.findtext("link") or "").strip()
         raw_desc = clean_text(item.findtext("description") or "")
         raw_pub_date = (item.findtext("pubDate") or "").strip()
 
-        if not raw_title or not is_within_24h_window(raw_pub_date):
+        if not raw_title:
             continue
 
         parsed_dt_ist = parse_exchange_datetime_ist(raw_pub_date)
+        if not is_within_24h_window(parsed_dt_ist, window_start, now_dt):
+            skipped_window_or_date += 1
+            continue
+
+        company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
+        if not is_equity_only(raw_title, raw_desc, company_en):
+            skipped_non_equity += 1
+            continue
+
         formatted_pub_date = (
             parsed_dt_ist.strftime("%d %b %Y, %I:%M %p IST")
             if parsed_dt_ist is not None
             else raw_pub_date
         )
-
-        company_en, trading_symbol = extract_company_and_symbol(raw_title, exchange)
-        if not is_equity_only(raw_title, raw_desc, company_en):
-            continue
-
         tag = classify_tag(raw_title, raw_desc)
 
         parsed.append({
@@ -518,38 +546,97 @@ def parse_rss_items(xml_bytes: bytes, exchange: str):
             "trading_symbol": trading_symbol,
             "_raw_title": raw_title,
             "_raw_desc": raw_desc,
+            "_dt_ist": parsed_dt_ist,
             "title": raw_title,
             "summary": raw_desc if raw_desc else raw_title,
             "tag": tag,
             "published_at": formatted_pub_date,
+            "published_iso": parsed_dt_ist.isoformat() if parsed_dt_ist is not None else "",
             "source_url": link,
         })
-    return parsed
+
+    return parsed, len(raw_items), skipped_non_equity, skipped_window_or_date
 
 
-def fetch_all_updates():
+def load_existing_24h_updates(window_start: datetime, now_dt: datetime) -> list[dict]:
+    """पिछले रन के उन आइटम्स को लोड करता है जो अभी भी 24 घंटे की विंडो में हैं।"""
+    if not os.path.exists(UPDATES_PATH):
+        return []
+    try:
+        with open(UPDATES_PATH, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        old_list = payload.get("updates", [])
+        if not isinstance(old_list, list):
+            return []
+
+        retained = []
+        for item in old_list:
+            if not isinstance(item, dict):
+                continue
+            dt_ist = parse_exchange_datetime_ist(item.get("published_iso") or item.get("published_at") or "")
+            if is_within_24h_window(dt_ist, window_start, now_dt):
+                copy_item = dict(item)
+                copy_item["_dt_ist"] = dt_ist
+                copy_item["_raw_title"] = clean_text(copy_item.get("title") or "")
+                copy_item["_raw_desc"] = clean_text(copy_item.get("summary") or "")
+                retained.append(copy_item)
+        return retained
+    except Exception as exc:
+        print(f"[History] Warning reading {UPDATES_PATH}: {exc}")
+        return []
+
+
+def fetch_all_updates(now_dt: datetime, window_start: datetime):
     start_ts = time.time()
     all_items = []
     seen_keys = set()
-    seen_companies = set()
+
+    # 0. पिछले 24 घंटों के सुरक्षित आइटम्स मर्ज करें
+    existing_24h = load_existing_24h_updates(window_start, now_dt)
+    for old_item in existing_24h:
+        key = old_item.get("dedup_key") or clean_key(
+            old_item.get("exchange", ""),
+            old_item.get("company", ""),
+            old_item.get("_raw_title", ""),
+            old_item.get("_raw_desc", ""),
+            old_item.get("published_at", ""),
+        )
+        if key not in seen_keys:
+            seen_keys.add(key)
+            old_item["dedup_key"] = key
+            all_items.append(old_item)
+    print(f"[Merge] Retained {len(all_items)} items from prior 24h window.")
 
     # 1. BSE कॉर्पोरेट फ़ीड
     for url in BSE_RSS_URLS:
+        xml_bytes = fetch_xml_safe(url, _http_session, BASE_HEADERS, "BSE")
+        if not xml_bytes:
+            print(f"[BSE] Skipped/empty feed: {url}")
+            continue
         try:
-            resp = requests.get(url, headers=BASE_HEADERS, timeout=12)
-            resp.raise_for_status()
-            for entry in parse_rss_items(resp.content, "BSE"):
-                key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
-                comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
-                if key not in seen_keys and comp_norm not in seen_companies:
+            bse_entries, raw_cnt, skip_eq, skip_win = parse_rss_items(xml_bytes, "BSE", window_start, now_dt)
+            added = 0
+            for entry in bse_entries:
+                key = clean_key(
+                    entry["exchange"],
+                    entry["company"],
+                    entry["_raw_title"],
+                    entry["_raw_desc"],
+                    entry["published_at"],
+                )
+                if key not in seen_keys:
                     seen_keys.add(key)
-                    seen_companies.add(comp_norm)
+                    entry["dedup_key"] = key
                     all_items.append(entry)
-            print(f"BSE fetched: {url} (total so far: {len(all_items)})")
+                    added += 1
+            print(
+                f"[BSE] Raw={raw_cnt} | Valid24hEq={len(bse_entries)} | Added={added} | "
+                f"SkipNonEq={skip_eq} | SkipDate/24h={skip_win} | URL={url}"
+            )
         except Exception as e:
-            print(f"BSE fetch warning ({url}): {e}")
+            print(f"[BSE] Parse error ({url}): {e}")
 
-    # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड (रिट्री व स्पष्ट लॉग के साथ)
+    # 2. NSE सेशन कुकी और कॉर्पोरेट फ़ीड
     nse_session = requests.Session()
     nse_headers = {
         **BASE_HEADERS,
@@ -562,51 +649,65 @@ def fetch_all_updates():
         nse_session.get("https://www.nseindia.com", timeout=10)
         time.sleep(1.5)
     except Exception as e:
-        print(f"NSE cookie warning: {e}")
+        print(f"[NSE] Cookie warning: {e}")
 
     for url in NSE_RSS_URLS:
-        fetched_ok = False
-        for attempt in range(2):
-            try:
-                resp = nse_session.get(url, headers=nse_headers, timeout=15)
-                resp.raise_for_status()
-                nse_entries = parse_rss_items(resp.content, "NSE")
-                print(f"NSE parsed from {url} (attempt {attempt + 1}): {len(nse_entries)} equity items")
-                for entry in nse_entries:
-                    key = clean_key(entry["company"], entry["_raw_title"], entry["_raw_desc"])
-                    comp_norm = re.sub(r"[^a-z0-9]", "", entry["company"].lower())
-                    if key not in seen_keys and comp_norm not in seen_companies:
-                        seen_keys.add(key)
-                        seen_companies.add(comp_norm)
-                        all_items.append(entry)
-                print(f"NSE fetched: {url} (total so far: {len(all_items)})")
-                fetched_ok = True
-                break
-            except Exception as e:
-                print(f"NSE fetch warning ({url}, attempt {attempt + 1}): {e}")
-                time.sleep(1.5)
-        if not fetched_ok:
-            print(f"NSE feed unavailable in this run: {url}")
+        xml_bytes = fetch_xml_safe(url, nse_session, nse_headers, "NSE")
+        if not xml_bytes:
+            print(f"[NSE] Feed unavailable/empty in this run: {url}")
+            continue
+        try:
+            nse_entries, raw_cnt, skip_eq, skip_win = parse_rss_items(xml_bytes, "NSE", window_start, now_dt)
+            added = 0
+            for entry in nse_entries:
+                key = clean_key(
+                    entry["exchange"],
+                    entry["company"],
+                    entry["_raw_title"],
+                    entry["_raw_desc"],
+                    entry["published_at"],
+                )
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    entry["dedup_key"] = key
+                    all_items.append(entry)
+                    added += 1
+            print(
+                f"[NSE] Raw={raw_cnt} | Valid24hEq={len(nse_entries)} | Added={added} | "
+                f"SkipNonEq={skip_eq} | SkipDate/24h={skip_win} | URL={url}"
+            )
+        except Exception as e:
+            print(f"[NSE] Parse error ({url}): {e}")
 
-    # नए ऑर्डर्स को प्राथमिकता (ऊपर) दिखाने के लिए सॉर्ट करें
-    all_items.sort(key=lambda x: 0 if x["tag"] == "New Order" else 1)
+    # नए ऑर्डर्स ऊपर, बाकी नवीनतम समय के अनुसार क्रमबद्ध
+    all_items.sort(
+        key=lambda x: (
+            0 if x.get("tag") == "New Order" else 1,
+            -(x["_dt_ist"].timestamp() if isinstance(x.get("_dt_ist"), datetime) else 0.0),
+        )
+    )
     selected = all_items[:MAX_TOTAL_ITEMS]
 
     print(f"Translating top {min(len(selected), MAX_TRANSLATE_ITEMS)} of {len(selected)} items to Hindi...")
     for idx, item in enumerate(selected, start=1):
         should_translate = idx <= MAX_TRANSLATE_ITEMS and (time.time() - start_ts) < 260
-        raw_t = item.pop("_raw_title")
-        raw_d = item.pop("_raw_desc")
-        clean_t = clean_nse_raw_fields(raw_t)
+        raw_t = item.pop("_raw_title", clean_text(item.get("title") or ""))
+        raw_d = item.pop("_raw_desc", clean_text(item.get("summary") or ""))
+        item.pop("_dt_ist", None)
 
-        translated_title = translate_en_to_hi(clean_t) if should_translate else ""
-        item["title"] = translated_title if translated_title else item["company"]
-        item["summary"] = build_detailed_hindi_summary(
-            raw_t,
-            raw_d,
-            item["tag"],
-            should_translate,
-        )
+        # यदि पहले से हिंदी में अनुवादित और विस्तृत हो चुका है तो दोबारा अनावश्यक अनुवाद न करें
+        already_translated = has_hindi(item.get("title") or "") and str(item.get("summary") or "").startswith("विस्तृत विवरण:")
+        if not already_translated:
+            clean_t = clean_nse_raw_fields(raw_t)
+            translated_title = translate_en_to_hi(clean_t) if should_translate else ""
+            item["title"] = translated_title if translated_title else item["company"]
+            item["summary"] = build_detailed_hindi_summary(
+                raw_t,
+                raw_d,
+                item["tag"],
+                should_translate,
+            )
+
         item["id"] = idx
 
         if idx % 25 == 0 or idx == len(selected):
@@ -616,24 +717,51 @@ def fetch_all_updates():
 
 
 def main():
-    os.makedirs("data", exist_ok=True)
-    updates = fetch_all_updates()
+    now_dt = get_now_ist()
+    window_start = now_dt - timedelta(hours=WINDOW_HOURS)
 
-    window_label = f"{window_start_ist.strftime('%d %b, %I:%M %p')} से {now_ist.strftime('%d %b, %I:%M %p IST')}"
+    old_updates = []
+    if os.path.exists(UPDATES_PATH):
+        try:
+            with open(UPDATES_PATH, "r", encoding="utf-8") as f:
+                old_payload = json.load(f)
+                old_updates = old_payload.get("updates", [])
+        except Exception:
+            old_updates = []
+
+    os.makedirs("data", exist_ok=True)
+    updates = fetch_all_updates(now_dt, window_start)
+
+    def normalize_for_diff(items: list[dict]) -> list[dict]:
+        normed = []
+        for row in items:
+            if not isinstance(row, dict):
+                continue
+            copy_row = {k: v for k, v in row.items() if k != "id"}
+            normed.append(copy_row)
+        return normed
+
+    updates_changed = normalize_for_diff(old_updates) != normalize_for_diff(updates)
+
+    window_label = f"{window_start.strftime('%d %b, %I:%M %p')} से {now_dt.strftime('%d %b, %I:%M %p IST')}"
 
     payload = {
         "brand": "8AM Bazaar",
-        "last_updated_ist": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
+        "last_updated_ist": now_dt.strftime("%d %b %Y, %I:%M %p IST"),
         "coverage_window": window_label,
         "total_updates": len(updates),
+        "updates_changed": updates_changed,
         "disclaimer": "यह डेटा केवल सूचना के उद्देश्य से है। यह किसी भी प्रकार की Buy/Sell या निवेश की सलाह नहीं है।",
         "updates": updates,
     }
 
-    with open("data/updates.json", "w", encoding="utf-8") as f:
+    with open(UPDATES_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
-    print(f"8AM Bazaar updated with {len(payload['updates'])} items ({window_label})")
+    print(
+        f"8AM Bazaar updated with {len(payload['updates'])} items "
+        f"({window_label}) | changed={updates_changed}"
+    )
 
 
 if __name__ == "__main__":

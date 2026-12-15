@@ -1,8 +1,8 @@
-name: 8AM Bazaar Daily Stock Update
+name: 8AM Bazaar Stock Update
 
 on:
   schedule:
-    - cron: '30 2 * * *'
+    - cron: '30 2 * * *' # 02:30 UTC = 08:00 AM IST (har 3 ghante chahiye to '30 2,5,8,11,14,17,20,23 * * *' ya cron-job.org use karein)
   workflow_dispatch:
 
 permissions:
@@ -28,19 +28,19 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install requests deep-translator
 
-      - name: Fetch Last 24h BSE & NSE Updates (8 AM Window)
+      - name: Fetch Last 24h BSE & NSE Equity Updates
         run: |
           python scripts/fetch_updates.py
 
-      - name: Replace data/updates.json with Fresh Batch
+      - name: Commit and push only if data/updates.json changed
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "8AM Bazaar Bot"
           git add data/updates.json
-          if git diff --quiet && git diff --staged --quiet; then
-            echo "No changes in data/updates.json"
+          if git diff --staged --quiet; then
+            echo "No changes in data/updates.json — skipping commit and push."
             exit 0
           fi
-          git commit -m "8AM Bazaar: Daily 8:00 AM IST fresh updates"
+          git commit -m "8AM Bazaar: Update 24h BSE & NSE equity updates"
           git pull --rebase --autostash origin main || (git rebase --abort && git pull --no-rebase --no-edit origin main)
           git push origin main
