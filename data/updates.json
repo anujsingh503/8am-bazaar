@@ -1,11 +1,193 @@
 {
   "brand": "8AM Bazaar",
-  "last_updated_ist": "15 Dec 2026, 09:52 AM IST",
-  "coverage_window": "14 Dec, 09:52 AM से 15 Dec, 09:52 AM IST",
-  "total_updates": 12,
+  "last_updated_ist": "15 Dec 2026, 10:10 AM IST",
+  "coverage_window": "14 Dec, 10:10 AM से 15 Dec, 10:10 AM IST",
+  "total_updates": 38,
   "updates_changed": true,
   "disclaimer": "यह डेटा केवल सूचना के उद्देश्य से है। यह किसी भी प्रकार की Buy/Sell या निवेश की सलाह नहीं है।",
   "updates": [
+    {
+      "exchange": "BSE",
+      "company": "Kalpataru Projects International Ltd",
+      "trading_symbol": "BSE: KALPATARU",
+      "title": "कल्पतरु प्रोजेक्ट्स इंटरनेशनल लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना प्रेस विज्ञप्ति - केपीआईएल ने रुपये के नए ऑर्डर सुरक्षित किए। 2534 करोड़। इस घोषणा में रुपये. 2534 करोड़ से जुड़े आँकड़े भी शामिल हैं, जिनसे परियोजना या कारोबार के आकार और संभावित व्यावसायिक महत्व का अंदाज़ा लगाया जा सकता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "New Order",
+      "published_at": "15 Dec 2026, 08:45 AM IST",
+      "published_iso": "2026-12-15T08:45:29+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/f7488915-32b1-4c48-98a6-113718e834a6.pdf",
+      "dedup_key": "bse|kalpataruprojectsinternat|kalpataruprojectsinternationalltdpressreleasekpilsecuresnewordersofrs2534crores15dec2",
+      "id": 1
+    },
+    {
+      "exchange": "BSE",
+      "company": "Shreeji Translogistics Ltd",
+      "trading_symbol": "BSE: SHREEJI",
+      "title": "श्रीजी ट्रांसलॉजिस्टिक्स लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना सेबी (सूचीबद्धता दायित्व और प्रकटीकरण आवश्यकताएँ) विनियम, 2015 के विनियमन 30 के अनुसार, हम कंपनी को एसीई - साउथ ईस्ट एयर कार्गो अवार्ड्स 2026 में \"कस्टम बॉन्डेड ट्रकिंग ऑपरेटर ऑफ द ईयर\" पुरस्कार से सम्मानित किए जाने के संबंध में प्रेस विज्ञप्ति की एक प्रति संलग्न कर रहे हैं। कृपया इसे रिकॉर्ड पर ध्यान दें।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:08 AM IST",
+      "published_iso": "2026-12-15T10:08:23+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/be3365ef-740b-4429-8b63-7b2604e9d8a2.pdf",
+      "dedup_key": "bse|shreejitranslogisticsltd|shreejitranslogisticsltdpursuanttoregulation30ofthesebiregulations2015we15dec20261008",
+      "id": 2
+    },
+    {
+      "exchange": "BSE",
+      "company": "Quadrant Future Tek Ltd",
+      "trading_symbol": "BSE: QUADRANT",
+      "title": "क्वाड्रेंट फ्यूचर टेक लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को परमिंदर कौर और अन्य के लिए सेबी (शेयरों का पर्याप्त अधिग्रहण और अधिग्रहण) विनियम, 2011 के विनियम 10 के तहत खुलासा प्राप्त हुआ है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:02 AM IST",
+      "published_iso": "2026-12-15T10:02:57+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/67516F82_A0F7_48F6_8835_7DCDA6B79DA7_100238.pdf",
+      "dedup_key": "bse|quadrantfuturetekltd|quadrantfuturetekltdtheexchangehasreceivedthedisclosureunderregulation1015dec20261002",
+      "id": 3
+    },
+    {
+      "exchange": "BSE",
+      "company": "Disa India Ltd",
+      "trading_symbol": "BSE: DISA",
+      "title": "डिसा इंडिया लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना दिसंबर 2026 को समाप्त तिमाही के लिए ट्रेडिंग विंडो बंद करना। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:00 AM IST",
+      "published_iso": "2026-12-15T10:00:58+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/1fde044a-ddf0-4eab-8ddb-fda15c6baf69.pdf",
+      "dedup_key": "bse|disaindialtd|disaindialtdclosureoftradingwindowforthequarterendeddecember20215dec20261000amist",
+      "id": 4
+    },
+    {
+      "exchange": "BSE",
+      "company": "Quadrant Future Tek Ltd",
+      "trading_symbol": "BSE: QUADRANT",
+      "title": "क्वाड्रेंट फ्यूचर टेक लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को परमिंदर कौर और अन्य के लिए सेबी (शेयरों का पर्याप्त अधिग्रहण और अधिग्रहण) विनियम, 2011 के विनियम 10 के तहत खुलासा प्राप्त हुआ है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:00 AM IST",
+      "published_iso": "2026-12-15T10:00:53+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/BA4F0752_7A1E_46AD_BB31_10EA354E1BAA_100039.pdf",
+      "dedup_key": "bse|quadrantfuturetekltd|quadrantfuturetekltdtheexchangehasreceivedthedisclosureunderregulation1015dec20261000",
+      "id": 5
+    },
+    {
+      "exchange": "BSE",
+      "company": "Integra Engineering India Ltd",
+      "trading_symbol": "BSE: INTEGRA",
+      "title": "इंटेग्रा इंजीनियरिंग इंडिया लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना सेबी परिपत्र के तहत भौतिक शेयरों के प्रस्तावित हस्तांतरण के संबंध में समाचार पत्र के विज्ञापनों की प्रतियां प्रस्तुत करना। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:00 AM IST",
+      "published_iso": "2026-12-15T10:00:50+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/553fa632-6eb5-4600-978f-e70699aab3b8.pdf",
+      "dedup_key": "bse|integraengineeringindialt|integraengineeringindialtdsubmissionofcopiesofnewspaperadvertisementsregardingp15dec2",
+      "id": 6
+    },
+    {
+      "exchange": "NSE",
+      "company": "Sportking India Limited",
+      "trading_symbol": "NSE: SPORTKING",
+      "title": "स्पोर्टकिंग इंडिया लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना स्पोर्टकिंग इंडिया लिमिटेड में वॉल्यूम में उल्लेखनीय वृद्धि देखी गई है। एक्सचेंज ने यह सुनिश्चित करने के लिए कि निवेशकों के पास कंपनी के बारे में नवीनतम प्रासंगिक जानकारी हो और बाजार को सूचित किया जाए ताकि निवेशकों के हितों की रक्षा की जा सके, कंपनी को लिखा था। स्पोर्टकिंग इंडिया लिमिटेड ने अपनी प्रतिक्रिया प्रस्तुत कर दी है। —विषय: मात्रा में उछाल। यह सूचना विश्लेषकों या संस्थागत निवेशकों के साथ प्रस्तावित बैठक या संवाद से जुड़ी है, जिसमें कंपनी के कारोबार और सामान्य अपडेट्स पर चर्चा होती है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 10:00 AM IST",
+      "published_iso": "2026-12-15T10:00:07+05:30",
+      "source_url": "https://nsearchives.nseindia.in/corporate/SPORTKING_15122026095748_Reply_to_NSE.pdf",
+      "dedup_key": "nse|sportkingindialimited|sportkingindialimitedsignificantincreaseinvolumehasbeenobservedinsportkin15dec2026100",
+      "id": 7
+    },
+    {
+      "exchange": "BSE",
+      "company": "Quadrant Future Tek Ltd",
+      "trading_symbol": "BSE: QUADRANT",
+      "title": "क्वाड्रेंट फ्यूचर टेक लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को परमिंदर कौर और अन्य के लिए सेबी (शेयरों का पर्याप्त अधिग्रहण और अधिग्रहण) विनियम, 2011 के विनियम 29 के तहत खुलासा प्राप्त हुआ है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:59 AM IST",
+      "published_iso": "2026-12-15T09:59:02+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/ED537C4E_4467_49BB_94A2_1B3F14069496_095853.pdf",
+      "dedup_key": "bse|quadrantfuturetekltd|quadrantfuturetekltdtheexchangehasreceivedthedisclosureunderregulation2915dec20260959",
+      "id": 8
+    },
+    {
+      "exchange": "BSE",
+      "company": "Shankar Lal Rampal Dye",
+      "trading_symbol": "BSE: SHANKAR",
+      "title": "शंकर लाल रामपाल डाई-केम लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को ओएसिस कैपिटल प्राइवेट लिमिटेड के लिए सेबी (शेयरों का पर्याप्त अधिग्रहण और अधिग्रहण) विनियम, 2011 के विनियम 29 के तहत खुलासा प्राप्त हुआ है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:56 AM IST",
+      "published_iso": "2026-12-15T09:56:44+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/07646BC7_EE6B_4B77_9349_2675CB1F0CB2_095637.pdf",
+      "dedup_key": "bse|shankarlalrampaldye|shankarlalrampaldyechemltdtheexchangehasreceivedthedisclosureunderregulation2915dec20",
+      "id": 9
+    },
+    {
+      "exchange": "BSE",
+      "company": "Natural Biocon Ltd",
+      "trading_symbol": "BSE: NATURAL",
+      "title": "नेचुरल बायोकॉन (इंडिया) लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एजीएम का नतीजा। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:54 AM IST",
+      "published_iso": "2026-12-15T09:54:22+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/3ace2d55-0610-4117-aae5-a9af8169d505.pdf",
+      "dedup_key": "bse|naturalbioconltd|naturalbioconltdoutcomeofagm15dec20260954amist",
+      "id": 10
+    },
+    {
+      "exchange": "BSE",
+      "company": "Advance Multitech Ltd",
+      "trading_symbol": "BSE: ADVANCE",
+      "title": "एडवांस मल्टीटेक लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को धीरजलाल वाघजीभाई सांघवी और पीएसी के लिए सेबी (शेयरों का पर्याप्त अधिग्रहण और अधिग्रहण) विनियम, 2011 के विनियम 29 के तहत खुलासा प्राप्त हुआ है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:54 AM IST",
+      "published_iso": "2026-12-15T09:54:11+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/3BE9C15D_5139_4DDC_B717_4A9D972B80DD_095357.pdf",
+      "dedup_key": "bse|advancemultitechltd|advancemultitechltdtheexchangehasreceivedthedisclosureunderregulation2915dec20260954a",
+      "id": 11
+    },
+    {
+      "exchange": "BSE",
+      "company": "TANFAC Industries Ltd",
+      "trading_symbol": "BSE: TANFAC",
+      "title": "टैनफैक इंडस्ट्रीज लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना प्रेस विज्ञप्ति। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:52 AM IST",
+      "published_iso": "2026-12-15T09:52:01+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/54afe8e0-2a0a-430e-9664-ddeb5250316d.pdf",
+      "dedup_key": "bse|tanfacindustriesltd|tanfacindustriesltdpressrelease15dec20260952amist",
+      "id": 12
+    },
+    {
+      "exchange": "BSE",
+      "company": "Indusind Bank Ltd",
+      "trading_symbol": "BSE: INDUSIND",
+      "title": "इंडसइंड बैंक लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना संलग्न करना। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:17 AM IST",
+      "published_iso": "2026-12-15T09:17:17+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/62fdd6aa-8472-41ea-898b-1dea147cccae.pdf",
+      "dedup_key": "bse|indusindbankltd|indusindbankltdenclosed15dec20260917amist",
+      "id": 13
+    },
+    {
+      "exchange": "BSE",
+      "company": "Adani Green Energy Ltd",
+      "trading_symbol": "BSE: ADANIGREEN",
+      "title": "अदानी ग्रीन एनर्जी लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना इंडिया रेटिंग्स एंड रिसर्च प्राइवेट लिमिटेड से क्रेडिट रेटिंग। रेटिंग एए पर पुनः पुष्टि की गई; आउटलुक को स्थिर से सकारात्मक में संशोधित किया गया। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:15 AM IST",
+      "published_iso": "2026-12-15T09:15:58+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/f3fdd246-fb35-4362-b641-2eb8d588989b.pdf",
+      "dedup_key": "bse|adanigreenenergyltd|adanigreenenergyltdcreditratingfromindiaratingsandresearchpvtltdratin15dec20260915ami",
+      "id": 14
+    },
     {
       "exchange": "NSE",
       "company": "Adani Green Energy Limited",
@@ -17,7 +199,7 @@
       "published_iso": "2026-12-15T09:15:45+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/ADANIGREEN_15122026091528_Letters.pdf",
       "dedup_key": "nse|adanigreenenergylimited|adanigreenenergylimitedadanigreenenergylimitedhasinformedtheexchangeaboutc15dec202609",
-      "id": 1
+      "id": 15
     },
     {
       "exchange": "NSE",
@@ -30,7 +212,20 @@
       "published_iso": "2026-12-15T09:04:17+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/INDUSINDBK3_15122026090351_SEInvestorpresentation15122026.pdf",
       "dedup_key": "nse|indusindbanklimited|indusindbanklimitedindusindbanklimitedhasinformedtheexchangeaboutinvest15dec20260904a",
-      "id": 2
+      "id": 16
+    },
+    {
+      "exchange": "BSE",
+      "company": "Speciality Restaurants Ltd",
+      "trading_symbol": "BSE: SPECIALITY",
+      "title": "स्पेशलिटी रेस्तरां लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना भारतीय प्रतिभूति और विनिमय बोर्ड (सूचीबद्धता दायित्व और प्रकटीकरण आवश्यकताएँ) विनियम, 2015 के सूचीकरण विनियम 30 की अनुसूची III के भाग ए के पैरा बी के तहत घटना का खुलासा।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 09:01 AM IST",
+      "published_iso": "2026-12-15T09:01:57+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/a96798e2-0675-46b3-a83c-0df1aa931397.pdf",
+      "dedup_key": "bse|specialityrestaurantsltd|specialityrestaurantsltddisclosureofeventunderparabofpartaofscheduleiiit15dec20260901",
+      "id": 17
     },
     {
       "exchange": "NSE",
@@ -43,7 +238,7 @@
       "published_iso": "2026-12-15T09:01:54+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/FROGCELLSAT_15122026090113_Appointment_of_Director_signed.pdf",
       "dedup_key": "nse|froginnovationslimited|froginnovationslimitedfroginnovationslimitedhasinformedtheexchangeregarding15dec20260",
-      "id": 3
+      "id": 18
     },
     {
       "exchange": "NSE",
@@ -56,7 +251,7 @@
       "published_iso": "2026-12-15T08:57:59+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/IXIGO_15122026085737_Announcement_FAQs_ixigo_15122026.pdf",
       "dedup_key": "nse|letravenuestechnologylimi|letravenuestechnologylimitedletravenuestechnologylimitedhasinformedtheexchangere15dec",
-      "id": 4
+      "id": 19
     },
     {
       "exchange": "NSE",
@@ -69,7 +264,7 @@
       "published_iso": "2026-12-15T08:57:21+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/ONESOURCECDMO_15122026085708_OneSource_PR_S_P_Global.pdf",
       "dedup_key": "nse|onesourcespecialtypharmal|onesourcespecialtypharmalimitedonesourcespecialtypharmalimitedhasinformedtheexchange1",
-      "id": 5
+      "id": 20
     },
     {
       "exchange": "NSE",
@@ -82,7 +277,46 @@
       "published_iso": "2026-12-15T08:56:16+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/SPECIALITY_15122026085551_BSENSELETTERDATED15122026.pdf",
       "dedup_key": "nse|specialityrestaurantslimi|specialityrestaurantslimitedspecialityrestaurantslimitedhasinformedtheexchangeabo15de",
-      "id": 6
+      "id": 21
+    },
+    {
+      "exchange": "BSE",
+      "company": "Onesource Specialty Pharma Ltd",
+      "trading_symbol": "BSE: ONESOURCE",
+      "title": "वनसोर्स स्पेशलिटी फार्मा लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज को प्रेस विज्ञप्ति की सूचना। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:54 AM IST",
+      "published_iso": "2026-12-15T08:54:03+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/8c17b168-5e40-4962-9c20-ddcfd157b6eb.pdf",
+      "dedup_key": "bse|onesourcespecialtypharmal|onesourcespecialtypharmaltdintimationofpressreleasetotheexchange15dec20260854amist",
+      "id": 22
+    },
+    {
+      "exchange": "BSE",
+      "company": "Le Travenues Technology Ltd",
+      "trading_symbol": "BSE: LETRAVENUES",
+      "title": "ले ट्रैवेन्यूज़ टेक्नोलॉजी लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना अक्सर पूछे जाने वाले प्रश्न - इक्सिगो ने यात्रा का प्रस्तावित अधिग्रहण किया। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:53 AM IST",
+      "published_iso": "2026-12-15T08:53:09+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/72a051cd-a76f-4f9a-9f60-eebc2d3de24f.pdf",
+      "dedup_key": "bse|letravenuestechnologyltd|letravenuestechnologyltdfaqsixigosproposedacquisitionofyatra15dec20260853amist",
+      "id": 23
+    },
+    {
+      "exchange": "BSE",
+      "company": "Le Travenues Technology Ltd",
+      "trading_symbol": "BSE: LETRAVENUES",
+      "title": "ले ट्रैवेन्यूज़ टेक्नोलॉजी लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना ''यात्रा में नियंत्रण हिस्सेदारी हासिल करने के लिए ixigo'' शीर्षक से मीडिया विज्ञप्ति। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:50 AM IST",
+      "published_iso": "2026-12-15T08:50:45+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/dfbd7859-e741-42c5-ba68-d28da86f7ce0.pdf",
+      "dedup_key": "bse|letravenuestechnologyltd|letravenuestechnologyltdmediareleasetitledixigotoacquireacontrollingstake15dec2026085",
+      "id": 24
     },
     {
       "exchange": "NSE",
@@ -95,7 +329,59 @@
       "published_iso": "2026-12-15T08:46:43+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/KALPATPOWR_15122026084626_SEIntimationPR15122026.pdf",
       "dedup_key": "nse|kalpataruprojectsinternat|kalpataruprojectsinternationallimitedkalpataruprojectsinternationallimitedhasinformed",
-      "id": 7
+      "id": 25
+    },
+    {
+      "exchange": "BSE",
+      "company": "Yatra Online Ltd",
+      "trading_symbol": "BSE: YATRAONLINE",
+      "title": "यात्रा ऑनलाइन लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना मोतीलाल ओसवाल इन्वेस्टमेंट एडवाइजर्स लिमिटेड (\"ऑफर के प्रबंधक\") ने बीएसई को यात्रा ऑनलाइन लिमिटेड (\"टारगेट कंपनी\") के सार्वजनिक शेयरधारकों के ध्यान के लिए भारतीय प्रतिभूति और विनिमय बोर्ड (शेयरों और अधिग्रहणों का पर्याप्त अधिग्रहण) विनियम, 2011 और उसके बाद के संशोधनों के विनियम 13, 14 और 15 के साथ पढ़े गए विनियम 3 और विनियम 4 के तहत सार्वजनिक घोषणा की एक प्रति सौंपी है।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:40 AM IST",
+      "published_iso": "2026-12-15T08:40:19+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/C3E6CC9B-C48E-498F-A188-70E32DB6C4F7-084008.pdf",
+      "dedup_key": "bse|yatraonlineltd|yatraonlineltdmotilaloswalinvestmentadvisorsltdhassubmittedtobse15dec20260840amist",
+      "id": 26
+    },
+    {
+      "exchange": "BSE",
+      "company": "SK International Export Ltd",
+      "trading_symbol": "BSE: SKINTERNATIO",
+      "title": "एसके इंटरनेशनल एक्सपोर्ट लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना सैफ्रन कैपिटल एडवाइजर्स प्राइवेट लिमिटेड (\"ओपन ऑफर के प्रबंधक\") ने बीएसई को जनता के ध्यान के लिए भारतीय प्रतिभूति और विनिमय बोर्ड (शेयरों और अधिग्रहणों का पर्याप्त अधिग्रहण) विनियम, 2011 के विनियम 13, 14 और 15 के साथ पढ़े गए विनियम 3 और 4 के संदर्भ में विस्तृत सार्वजनिक विवरण की एक प्रति सौंपी है, (\"सेबी (एसएएसटी) विनियम, 2011\")। एसके इंटरनेशनल एक्सपोर्ट लिमिटेड (\"टारगेट कंपनी\") के शेयरधारक।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:37 AM IST",
+      "published_iso": "2026-12-15T08:37:49+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/266CAC43-96C1-4121-8A7E-B1C13A8CDED0-083729.pdf",
+      "dedup_key": "bse|skinternationalexportltd|skinternationalexportltdsaffroncapitaladvisorspvtltdhassubmittedtobseacop15dec2026083",
+      "id": 27
+    },
+    {
+      "exchange": "BSE",
+      "company": "Mehta Hitech Industries Ltd",
+      "trading_symbol": "BSE: MEHTAHITECH",
+      "title": "मेहता हाईटेक इंडस्ट्रीज लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज के ट्रेडिंग सदस्यों को सूचित किया जाता है कि 15 दिसंबर, 2026 से प्रभावी, मेहता हाईटेक इंडस्ट्रीज लिमिटेड (स्क्रिप कोड: 545055) के इक्विटी शेयर सूचीबद्ध हैं और ''टी'' ग्रुप सिक्योरिटीज की सूची में एक्सचेंज पर लेनदेन के लिए स्वीकार किए जाते हैं। अधिक जानकारी के लिए कृपया नोटिस नंबर देखें। 20261214- दिनांक 14 दिसम्बर 2026।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:10 AM IST",
+      "published_iso": "2026-12-15T08:10:38+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/",
+      "dedup_key": "bse|mehtahitechindustriesltd|mehtahitechindustriesltdtradingmembersoftheexchangeareherebyinformedthateff15dec20260",
+      "id": 28
+    },
+    {
+      "exchange": "BSE",
+      "company": "Milestone Gears Ltd",
+      "trading_symbol": "BSE: MILESTONE",
+      "title": "माइलस्टोन गियर्स लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना एक्सचेंज के ट्रेडिंग सदस्यों को सूचित किया जाता है कि 15 दिसंबर, 2026 से प्रभावी, माइलस्टोन गियर्स लिमिटेड (स्क्रिप कोड: 545056) के इक्विटी शेयर सूचीबद्ध हैं और ''बी'' ग्रुप सिक्योरिटीज की सूची में एक्सचेंज पर लेनदेन के लिए स्वीकार किए जाते हैं। अधिक जानकारी के लिए कृपया नोटिस नंबर देखें। 20261214- दिनांक 14 दिसम्बर 2026।। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 08:09 AM IST",
+      "published_iso": "2026-12-15T08:09:48+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/",
+      "dedup_key": "bse|milestonegearsltd|milestonegearsltdtradingmembersoftheexchangeareherebyinformedthateff15dec20260809amis",
+      "id": 29
     },
     {
       "exchange": "NSE",
@@ -108,7 +394,7 @@
       "published_iso": "2026-12-15T06:12:07+05:30",
       "source_url": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
       "dedup_key": "nse|boschlimited|boschlimitedexdate23dec2026serieseqpurposefacevaluesplitfromrs10pershar15dec20260612a",
-      "id": 8
+      "id": 30
     },
     {
       "exchange": "NSE",
@@ -119,7 +405,7 @@
       "tag": "Corporate Action",
       "published_at": "15 Dec 2026, 06:12 AM IST",
       "source_url": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
-      "id": 9,
+      "id": 31,
       "dedup_key": "nse|boschlimited|23202615dec20260612amist"
     },
     {
@@ -133,7 +419,33 @@
       "published_iso": "2026-12-15T00:28:14+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/YATRA2022_15122026002801_Press_Release_15122026.pdf",
       "dedup_key": "nse|yatraonlinelimited|yatraonlinelimitedyatraonlinelimitedhasinformedtheexchangeregardingap15dec20261228ami",
-      "id": 10
+      "id": 32
+    },
+    {
+      "exchange": "BSE",
+      "company": "Yatra Online Ltd",
+      "trading_symbol": "BSE: YATRAONLINE",
+      "title": "यात्रा ऑनलाइन लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना सूचना- प्रेस विज्ञप्ति। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 12:23 AM IST",
+      "published_iso": "2026-12-15T00:23:29+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/c8670b61-d170-4b90-ac48-d9be8235ff83.pdf",
+      "dedup_key": "bse|yatraonlineltd|yatraonlineltdintimationpressrelease15dec20261223amist",
+      "id": 33
+    },
+    {
+      "exchange": "BSE",
+      "company": "Fusion CX Ltd",
+      "trading_symbol": "BSE: FUSION",
+      "title": "फ्यूजन सीएक्स लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना कृपया श्री रितेश चक्रवर्ती के कार्यकाल की समाप्ति की सूचना संलग्न करें, जो 23वीं वार्षिक आम बैठक में रोटेशन से सेवानिवृत्त हो रहे हैं और पुनर्नियुक्ति नहीं चाहते हैं।। यह कदम कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक एवं गवर्नेंस प्रक्रिया का हिस्सा है, जिसका उद्देश्य नेतृत्व संरचना से जुड़े बदलावों की पारदर्शी जानकारी साझा करना है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 12:14 AM IST",
+      "published_iso": "2026-12-15T00:14:04+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/6b30b3f1-f823-4766-a91c-ad52dfc01ab2.pdf",
+      "dedup_key": "bse|fusioncxltd|fusioncxltdpleasefindenclosedherewithintimationofendoftenureof15dec20261214amist",
+      "id": 34
     },
     {
       "exchange": "NSE",
@@ -146,7 +458,7 @@
       "published_iso": "2026-12-15T00:10:54+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/FUSIONCX_15122026001046_CessationofMrRiteshChakrabortyonRetirementbyRotationIntimationsigned.pdf",
       "dedup_key": "nse|fusioncxlimited|fusioncxlimitedfusioncxlimitedhasinformedtheexchangeregardingcessat15dec20261210amist",
-      "id": 11
+      "id": 35
     },
     {
       "exchange": "NSE",
@@ -159,7 +471,33 @@
       "published_iso": "2026-12-15T00:08:57+05:30",
       "source_url": "https://nsearchives.nseindia.in/corporate/FUSIONCX_15122026000847_CessationofMrRiteshChakrabortyonRetirementbyRotationIntimationsigned.pdf",
       "dedup_key": "nse|fusioncxlimited|fusioncxlimitedfusioncxlimitedhasinformedtheexchangeregardingchange15dec20261208amist",
-      "id": 12
+      "id": 36
+    },
+    {
+      "exchange": "BSE",
+      "company": "Fusion CX Ltd",
+      "trading_symbol": "BSE: FUSION",
+      "title": "फ्यूजन सीएक्स लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना कृपया श्री रितेश चक्रवर्ती के कार्यकाल की समाप्ति के संबंध में संलग्न सूचना प्राप्त करें, जो 23वीं वार्षिक आम बैठक में रोटेशन द्वारा सेवानिवृत्त हो रहे हैं और पुनर्नियुक्ति नहीं चाहते हैं।। यह कदम कंपनी के निदेशक मंडल या प्रबंधन से जुड़ी प्रशासनिक एवं गवर्नेंस प्रक्रिया का हिस्सा है, जिसका उद्देश्य नेतृत्व संरचना से जुड़े बदलावों की पारदर्शी जानकारी साझा करना है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 12:04 AM IST",
+      "published_iso": "2026-12-15T00:04:15+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/182c4da7-4b2b-46d4-8060-e65b98b7b634.pdf",
+      "dedup_key": "bse|fusioncxltd|fusioncxltdpleasefindenclosedintimationregardingendoftenureofm15dec20261204amist",
+      "id": 37
+    },
+    {
+      "exchange": "BSE",
+      "company": "Yatra Online Ltd",
+      "trading_symbol": "BSE: YATRAONLINE",
+      "title": "यात्रा ऑनलाइन लिमिटेड",
+      "summary": "विस्तृत विवरण: इस कंपनी से जुड़ी यह सूचना सार्वजनिक घोषणा। यह अपडेट स्टॉक एक्सचेंज के लिस्टिंग नियमों के तहत नियामकीय पारदर्शिता बनाए रखने के लिए प्रस्तुत किया गया है और संबंधित कंपनी की सक्रिय कारोबारी गतिविधियों को दर्शाता है। विस्तृत शर्तों, पात्रता नियमों और आधिकारिक पुष्टि के लिए संबंधित स्टॉक एक्सचेंज पर उपलब्ध मूल फाइलिंग या दस्तावेज़ को अवश्य देखें। निवेश या ट्रेडिंग से जुड़ा कोई भी फैसला लेने से पहले अपनी जोखिम क्षमता जांचें और अपने वित्तीय सलाहकार की सलाह अवश्य लें।",
+      "tag": "Latest News",
+      "published_at": "15 Dec 2026, 12:00 AM IST",
+      "published_iso": "2026-12-15T00:00:48+05:30",
+      "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/7e115e0d-0395-4b2e-b84f-d78a4965247d.pdf",
+      "dedup_key": "bse|yatraonlineltd|yatraonlineltdpublicannouncement15dec20261200amist",
+      "id": 38
     }
   ]
 }
