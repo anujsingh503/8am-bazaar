@@ -40,6 +40,13 @@ BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
+BSE_HEADERS = {
+    **BASE_HEADERS,
+    "Referer": "https://www.bseindia.com/",
+    "Origin": "https://www.bseindia.com",
+    "Cache-Control": "no-cache",
+}
+
 # केवल Equity रखना है — Mutual Fund, NAV, FMP, Index, ETF, Debt/Bond/NCD/CP/Fund को बाहर रखें
 NON_EQUITY_PHRASES = [
     "nav upload",
@@ -477,11 +484,18 @@ def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
     return True
 
 
-def fetch_xml_safe(url: str, session: requests.Session, headers: dict, label: str, attempts: int = 3) -> bytes | None:
+def fetch_xml_safe(
+    url: str,
+    session: requests.Session,
+    headers: dict,
+    label: str,
+    attempts: int = 3,
+    timeout: int = 15,
+) -> bytes | None:
     """खाली या HTML रिस्पॉन्स तथा अस्थायी नेटवर्क एरर को सुरक्षित रूप से संभालता है।"""
     for attempt in range(1, attempts + 1):
         try:
-            resp = session.get(url, headers=headers, timeout=15)
+            resp = session.get(url, headers=headers, timeout=timeout)
             resp.raise_for_status()
             content = resp.content or b""
             stripped_str = content.decode("utf-8", errors="ignore").lstrip()
@@ -501,7 +515,7 @@ def fetch_xml_safe(url: str, session: requests.Session, headers: dict, label: st
             print(f"[{label}] Request warning (attempt {attempt}/{attempts}) for {url}: {exc}")
 
         if attempt < attempts:
-            time.sleep(1.2 * attempt)
+            time.sleep(1.5 * attempt)
 
     return None
 
@@ -607,11 +621,19 @@ def fetch_all_updates(now_dt: datetime, window_start: datetime):
             all_items.append(old_item)
     print(f"[Merge] Retained {len(all_items)} items from prior 24h window.")
 
-    # 1. BSE कॉर्पोरेट फ़ीड
+    # 1. BSE कॉर्पोरेट फ़ीड (Referer + Retry + Diagnostic Log)
+    bse_session = requests.Session()
+    bse_session.headers.update(BSE_HEADERS)
+    try:
+        bse_session.get("https://www.bseindia.com/", timeout=15)
+        time.sleep(1.0)
+    except Exception as e:
+        print(f"[BSE] Home warm-up warning: {e}")
+
     for url in BSE_RSS_URLS:
-        xml_bytes = fetch_xml_safe(url, _http_session, BASE_HEADERS, "BSE")
+        xml_bytes = fetch_xml_safe(url, bse_session, BSE_HEADERS, "BSE", attempts=4, timeout=25)
         if not xml_bytes:
-            print(f"[BSE] Skipped/empty feed: {url}")
+            print(f"[BSE] Feed empty/unavailable in this run (prior 24h items retained via merge): {url}")
             continue
         try:
             bse_entries, raw_cnt, skip_eq, skip_win = parse_rss_items(xml_bytes, "BSE", window_start, now_dt)
@@ -652,7 +674,7 @@ def fetch_all_updates(now_dt: datetime, window_start: datetime):
         print(f"[NSE] Cookie warning: {e}")
 
     for url in NSE_RSS_URLS:
-        xml_bytes = fetch_xml_safe(url, nse_session, nse_headers, "NSE")
+        xml_bytes = fetch_xml_safe(url, nse_session, nse_headers, "NSE", attempts=3, timeout=15)
         if not xml_bytes:
             print(f"[NSE] Feed unavailable/empty in this run: {url}")
             continue
