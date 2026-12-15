@@ -470,7 +470,7 @@ def is_equity_only(raw_title: str, raw_desc: str, company_en: str) -> bool:
         f"{clean_text(raw_desc).lower()} "
         f"{clean_text(company_en).lower()} "
     )
-    if any(term in combined for term in NON_EQUITY_SKIP_TERMS):
+    if any(term in combined for term in NON_EQUITY_PHRASES):
         return False
     if NON_EQUITY_WORD_REGEX.search(combined):
         return False
